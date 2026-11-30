@@ -1,6 +1,9 @@
 package mini_exchange;
 
+import jakarta.persistence.EntityManager;
+import mini_exchange.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import javax.sql.DataSource;
@@ -8,9 +11,38 @@ import javax.sql.DataSource;
 @Configuration
 public class SpringConfig {
     private final DataSource dataSource;
+    private final EntityManager em;
 
     @Autowired
-    public SpringConfig(DataSource dataSource) {
+    public SpringConfig(DataSource dataSource, EntityManager em) {
         this.dataSource = dataSource;
+        this.em = em;
+    }
+
+    @Bean
+    public UserRepository userRepository() {
+        return new JdbcUserRepository(dataSource);
+//        return new JdbcTemplateUserRepository(dataSource);
+//        return new JpaUserRepository(em);
+    }
+
+    @Bean
+    public JdbcTemplateStockRepository stockRepository() {
+        return new JdbcTemplateStockRepository(dataSource);
+    }
+
+    @Bean
+    public JdbcMonitorRepository monitorRepository() {
+        return new JdbcMonitorRepository(dataSource);
+    }
+
+    @Bean
+    public JdbcOrderRepository orderRepository() {
+        return new JdbcOrderRepository(dataSource);
+    }
+
+    @Bean
+    public JdbcTemplateSurvAlertRepository survAlertRepository() {
+        return new JdbcTemplateSurvAlertRepository(dataSource);
     }
 }
