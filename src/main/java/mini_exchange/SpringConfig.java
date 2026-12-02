@@ -5,8 +5,9 @@ import mini_exchange.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
+import mini_exchange.service.MarketService;
 import javax.sql.DataSource;
+
 
 @Configuration
 public class SpringConfig {
@@ -44,5 +45,9 @@ public class SpringConfig {
     @Bean
     public JdbcTemplateSurvAlertRepository survAlertRepository() {
         return new JdbcTemplateSurvAlertRepository(dataSource);
+    }
+    @Bean
+    public MarketService marketService() {
+        return new MarketService(stockRepository(), monitorRepository());
     }
 }
