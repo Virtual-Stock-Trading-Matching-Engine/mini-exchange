@@ -1,53 +1,27 @@
 package mini_exchange;
 
-import jakarta.persistence.EntityManager;
-import mini_exchange.repository.*;
-import org.springframework.beans.factory.annotation.Autowired;
+import mini_exchange.repository.UserRepository;
+import mini_exchange.service.UserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import mini_exchange.service.MarketService;
-import javax.sql.DataSource;
-
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @Configuration
 public class SpringConfig {
-    private final DataSource dataSource;
-    private final EntityManager em;
 
-    @Autowired
-    public SpringConfig(DataSource dataSource, EntityManager em) {
-        this.dataSource = dataSource;
-        this.em = em;
+    private final JdbcTemplate jdbcTemplate;
+
+    public SpringConfig(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Bean
     public UserRepository userRepository() {
-        return new JdbcUserRepository(dataSource);
-//        return new JdbcTemplateUserRepository(dataSource);
-//        return new JpaUserRepository(em);
+        return new UserRepository(jdbcTemplate);
     }
 
     @Bean
-    public JdbcTemplateStockRepository stockRepository() {
-        return new JdbcTemplateStockRepository(dataSource);
-    }
-
-    @Bean
-    public JdbcMonitorRepository monitorRepository() {
-        return new JdbcMonitorRepository(dataSource);
-    }
-
-    @Bean
-    public JdbcOrderRepository orderRepository() {
-        return new JdbcOrderRepository(dataSource);
-    }
-
-    @Bean
-    public JdbcTemplateSurvAlertRepository survAlertRepository() {
-        return new JdbcTemplateSurvAlertRepository(dataSource);
-    }
-    @Bean
-    public MarketService marketService() {
-        return new MarketService(stockRepository(), monitorRepository());
+    public UserService userService() {
+        return new UserService(userRepository());
     }
 }

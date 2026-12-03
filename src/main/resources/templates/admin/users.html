@@ -1,0 +1,378 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>모의 거래소 관제 시스템 - 계정 관리</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <style>
+        :root {
+            --bg-body: #ffffff;
+            --bg-content: #f1f5f9;
+            --bg-brand: #0f172a;
+            --bg-table: #ffffff;
+            --bg-surface: #f8fafc;
+            --bg-header: #f1f5f9;
+            --bg-hover: #f8fafc;
+            --accent: #2563eb;
+            --accent-soft: #eff6ff;
+            --line-mid: #cbd5e1;
+            --line-light: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --badge-admin: #2563eb;
+            --badge-admin-bg: #eff6ff;
+            --badge-user: #64748b;
+            --badge-user-bg: #f1f5f9;
+            --badge-active: #16a34a;
+            --badge-active-bg: #f0fdf4;
+            --badge-locked: #d97706;
+            --badge-locked-bg: #fffbeb;
+            --badge-retired: #dc2626;
+            --badge-retired-bg: #fef2f2;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Pretendard", -apple-system, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .layout { display: flex; min-height: 100vh; }
+
+        /* GNB Header */
+        .top-navbar {
+            height: 56px;
+            background-color: #0b1329;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+        }
+
+        .nav-brand-group { display: flex; align-items: center; gap: 24px; }
+        .nav-brand { display: flex; align-items: baseline; gap: 8px; text-decoration: none; }
+        .nav-title { font-size: 16px; font-weight: 800; color: #ffffff; }
+        .nav-subtitle { font-size: 11px; font-weight: 500; color: #94a3b8; }
+        .nav-links { display: flex; gap: 16px; }
+        .nav-link { color: #94a3b8; text-decoration: none; font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 4px; }
+        .nav-link.active, .nav-link:hover { color: #ffffff; background-color: rgba(255,255,255,0.1); }
+        .user-info-tag { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #cbd5e1; }
+        .btn-logout {
+            color: #fca5a5;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border: 1px solid rgba(252, 165, 165, 0.4);
+            border-radius: 4px;
+            transition: background-color 0.15s;
+        }
+        .btn-logout:hover {
+            background-color: rgba(220, 38, 38, 0.25);
+            color: #ffffff;
+        }
+
+        .main-wrapper { flex: 1; margin-top: 56px; padding: 28px 36px 60px; background-color: var(--bg-content); min-width: 0; }
+        .page-header { margin-bottom: 20px; }
+        .page-title { font-size: 22px; font-weight: 800; margin: 0 0 6px; }
+        .page-sub { font-size: 13px; color: var(--text-secondary); margin: 0; }
+
+        /* Alert Banner */
+        .alert-banner {
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+        .alert-success { background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+        .alert-error { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+        /* Stats Row */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #ffffff; border-radius: 8px; padding: 18px 20px; border: 1px solid var(--line-light); }
+        .stat-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+        .stat-value { font-size: 24px; font-weight: 800; }
+        .stat-unit { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-left: 2px; }
+
+        /* Content Grid (Left Table + Right Panel) */
+        .content-grid { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+
+        /* Left Panel */
+        .table-container { background: #ffffff; border-radius: 8px; border: 1px solid var(--line-light); padding: 20px; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+        .search-group { display: flex; gap: 8px; }
+        .input-text, .select-box { font-family: inherit; font-size: 13px; padding: 7px 12px; border: 1px solid var(--line-mid); border-radius: 4px; outline: none; }
+        .input-text:focus, .select-box:focus { border-color: var(--accent); }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+        thead th { background-color: var(--bg-header); padding: 10px 12px; font-weight: 700; color: var(--text-secondary); border-bottom: 1px solid var(--line-mid); }
+        tbody td { padding: 12px; border-bottom: 1px solid var(--line-light); vertical-align: middle; }
+        tbody tr:hover { background-color: var(--bg-hover); }
+
+        /* Badges & Buttons */
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-align: center; }
+        .badge-admin { color: var(--badge-admin); background-color: var(--badge-admin-bg); }
+        .badge-user { color: var(--badge-user); background-color: var(--badge-user-bg); }
+        .badge-active { color: var(--badge-active); background-color: var(--badge-active-bg); }
+        .badge-locked { color: var(--badge-locked); background-color: var(--badge-locked-bg); }
+        .badge-retired { color: var(--badge-retired); background-color: var(--badge-retired-bg); }
+
+        .btn-action { font-family: inherit; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid var(--line-mid); background: #ffffff; }
+        .btn-action:hover { background-color: var(--bg-header); }
+        .btn-lock { color: #dc2626; border-color: #fca5a5; }
+        .btn-unlock { color: #16a34a; border-color: #86efac; }
+
+        /* Right Panel Cards */
+        .right-panel { display: flex; flex-direction: column; gap: 20px; }
+        .form-card { background: #ffffff; border-radius: 8px; border: 1px solid var(--line-light); padding: 20px; }
+        .form-title { font-size: 15px; font-weight: 800; margin: 0 0 16px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 4px; }
+        .form-group input { width: 100%; }
+        .form-help { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.45; }
+
+        .role-selector { display: flex; gap: 8px; margin-top: 6px; }
+        .role-btn { flex: 1; padding: 8px; border: 1px solid var(--line-mid); background: #ffffff; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; color: var(--text-secondary); }
+        .role-btn.active { border-color: var(--accent); background-color: var(--accent-soft); color: var(--accent); }
+
+        .btn-submit { width: 100%; padding: 10px; background-color: var(--accent); color: #ffffff; border: none; border-radius: 4px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+        .btn-submit:hover { background-color: #1d4ed8; }
+
+        /* Access Info Table */
+        .access-table { width: 100%; margin-top: 8px; }
+        .access-table th, .access-table td { text-align: center; padding: 8px; font-size: 12px; }
+        .icon-check { color: #16a34a; font-weight: 800; }
+        .icon-cross { color: #94a3b8; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<!-- GNB -->
+<header class="top-navbar">
+    <div class="nav-brand-group">
+        <a href="/" class="nav-brand">
+            <span class="nav-title">모의 거래소 관제 시스템</span>
+            <span class="nav-subtitle">매매 체결 · 시장감시</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/stocks" class="nav-link">종목 목록</a>
+            <th:block th:if="${session.loginUser != null and session.loginUser.role == 'ADMIN'}">
+                <a href="/surveillance" class="nav-link">시장감시</a>
+                <a href="/admin/users" class="nav-link active">계정 관리</a>
+            </th:block>
+        </nav>
+    </div>
+    <div class="user-info-tag" th:if="${session.loginUser != null}">
+        <span class="badge"
+              th:classappend="${session.loginUser.role == 'ADMIN' ? 'badge-admin' : 'badge-user'}"
+              th:text="${session.loginUser.role}">ADMIN</span>
+        <span><strong th:text="${session.loginUser.name}">관리자</strong> 님</span>
+        <a href="/logout" class="btn-logout">로그아웃</a>
+    </div>
+</header>
+
+<main class="main-wrapper">
+    <div class="page-header">
+        <h1 class="page-title">계정 관리</h1>
+        <p class="page-sub">플랫폼 이용자(거래소 내부 직원) 계정을 생성하고, 잠금·해제 및 권한을 변경합니다.</p>
+    </div>
+
+    <!-- 처리 결과 알림 배너 -->
+    <div th:if="${message}" class="alert-banner alert-success" th:text="${message}"></div>
+    <div th:if="${errorMessage}" class="alert-banner alert-error" th:text="${errorMessage}"></div>
+
+    <!-- 상단 요약 카운트 카드 -->
+    <section class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">전체 계정</div>
+            <div><span class="stat-value" th:text="${totalCount}">3</span><span class="stat-unit">개</span></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">활성 (ACTIVE)</div>
+            <div><span class="stat-value" style="color: var(--badge-active);" th:text="${activeCount}">2</span><span class="stat-unit">개</span></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">잠금 (LOCKED)</div>
+            <div><span class="stat-value" style="color: var(--badge-locked);" th:text="${lockedCount}">1</span><span class="stat-unit">개</span></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">퇴직 (RETIRED)</div>
+            <div><span class="stat-value" style="color: var(--badge-retired);" th:text="${retiredCount}">0</span><span class="stat-unit">개</span></div>
+        </div>
+    </section>
+
+    <div class="content-grid">
+        <!-- 좌측: 계정 목록 테이블 -->
+        <section class="table-container">
+            <div class="toolbar">
+                <div class="search-group">
+                    <input type="text" id="searchInput" class="input-text" placeholder="로그인 아이디 또는 이름 검색" oninput="filterUsers()" style="width: 220px;" />
+                    <select id="roleFilter" class="select-box" onchange="filterUsers()">
+                        <option value="ALL">전체 권한</option>
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="USER">USER</option>
+                    </select>
+                    <select id="statusFilter" class="select-box" onchange="filterUsers()">
+                        <option value="ALL">전체 상태</option>
+                        <option value="ACTIVE">활성</option>
+                        <option value="LOCKED">잠금</option>
+                        <option value="RETIRED">퇴직</option>
+                    </select>
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted);" th:text="|총 ${totalCount}명|">총 3명</div>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>이용자 아이디</th>
+                    <th>로그인 아이디</th>
+                    <th>이름</th>
+                    <th>권한</th>
+                    <th>계정 상태</th>
+                    <th>계정 생성 일시</th>
+                    <th>마지막 로그인 일시</th>
+                    <th style="text-align: center;">관리</th>
+                </tr>
+                </thead>
+                <tbody id="userTableBody">
+                <tr th:each="u : ${users}" class="user-row"
+                    th:data-login="${u.loginId}"
+                    th:data-name="${u.name}"
+                    th:data-role="${u.role}"
+                    th:data-status="${u.status}">
+                    <td th:text="${u.userId}">1</td>
+                    <td style="font-weight: 700;" th:text="${u.loginId}">admin</td>
+                    <td th:text="${u.name}">관리자</td>
+                    <td>
+                        <span th:classappend="${u.role == 'ADMIN' ? 'badge badge-admin' : 'badge badge-user'}" th:text="${u.role}">ADMIN</span>
+                    </td>
+                    <td>
+                        <span th:if="${u.status == 'ACTIVE'}" class="badge badge-active">활성</span>
+                        <span th:if="${u.status == 'LOCKED'}" class="badge badge-locked">잠금</span>
+                        <span th:if="${u.status == 'RETIRED'}" class="badge badge-retired">퇴직</span>
+                    </td>
+                    <td th:text="${u.createdAt != null ? #temporals.format(u.createdAt, 'yyyy-MM-dd HH:mm') : '-'}">2026-03-02 09:10</td>
+                    <td th:text="${u.lastLoginAt != null ? #temporals.format(u.lastLoginAt, 'yyyy-MM-dd HH:mm') : '-'}" style="color: var(--text-secondary);">-</td>
+                    <td style="text-align: center;">
+                        <div style="display: inline-flex; gap: 4px;" th:if="${u.status != 'RETIRED'}">
+                            <form th:action="@{/admin/users/{id}/toggle-role(id=${u.userId})}" method="post">
+                                <button type="submit" class="btn-action">권한 변경</button>
+                            </form>
+                            <form th:action="@{/admin/users/{id}/toggle-lock(id=${u.userId})}" method="post">
+                                <button type="submit" th:if="${u.status == 'ACTIVE'}" class="btn-action btn-lock">잠금</button>
+                                <button type="submit" th:if="${u.status == 'LOCKED'}" class="btn-action btn-unlock">잠금 해제</button>
+                            </form>
+                        </div>
+                        <span th:if="${u.status == 'RETIRED'}" style="font-size: 11px; color: var(--text-muted);">변경 불가</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- 우측: 새 계정 생성 폼 & 권한 안내 표 -->
+        <aside class="right-panel">
+            <div class="form-card">
+                <h3 class="form-title">새 계정 생성</h3>
+                <form th:action="@{/admin/users/create}" method="post">
+                    <div class="form-group">
+                        <label for="loginId">로그인 아이디</label>
+                        <input type="text" id="loginId" name="loginId" class="input-text" placeholder="monitor04" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="name">이름</label>
+                        <input type="text" id="name" name="name" class="input-text" placeholder="오관제" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="password">초기 비밀번호</label>
+                        <input type="password" id="password" name="password" class="input-text" placeholder="••••••••" required />
+                        <p class="form-help">비밀번호는 해시값으로 저장되며, 첫 로그인 시 변경합니다.</p>
+                    </div>
+                    <div class="form-group">
+                        <label>권한</label>
+                        <input type="hidden" id="selectedRole" name="role" value="USER" />
+                        <div class="role-selector">
+                            <button type="button" class="role-btn" id="btnRoleAdmin" onclick="setRole('ADMIN')">ADMIN</button>
+                            <button type="button" class="role-btn active" id="btnRoleUser" onclick="setRole('USER')">USER</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-submit">계정 생성</button>
+                </form>
+            </div>
+
+            <!-- 권한별 접근 화면 정보 카드 -->
+            <div class="form-card">
+                <h3 class="form-title" style="font-size: 14px;">권한별 접근 화면</h3>
+                <table class="access-table">
+                    <thead>
+                    <tr>
+                        <th style="text-align: left;">화면</th>
+                        <th>ADMIN</th>
+                        <th>USER</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td style="text-align: left;">종목 목록 · 종목 관제</td>
+                        <td class="icon-check">✔</td>
+                        <td class="icon-check">✔</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">시장감시 대시보드</td>
+                        <td class="icon-check">✔</td>
+                        <td class="icon-cross">━</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">계정 관리</td>
+                        <td class="icon-check">✔</td>
+                        <td class="icon-cross">━</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<script>
+    function setRole(role) {
+        document.getElementById('selectedRole').value = role;
+        document.getElementById('btnRoleAdmin').classList.toggle('active', role === 'ADMIN');
+        document.getElementById('btnRoleUser').classList.toggle('active', role === 'USER');
+    }
+
+    function filterUsers() {
+        const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+        const role = document.getElementById('roleFilter').value;
+        const status = document.getElementById('statusFilter').value;
+
+        const rows = document.querySelectorAll('.user-row');
+        rows.forEach(row => {
+            const login = row.dataset.login.toLowerCase();
+            const name = row.dataset.name.toLowerCase();
+            const r = row.dataset.role;
+            const s = row.dataset.status;
+
+            const matchSearch = !keyword || login.includes(keyword) || name.includes(keyword);
+            const matchRole = role === 'ALL' || r === role;
+            const matchStatus = status === 'ALL' || s === status;
+
+            row.style.display = (matchSearch && matchRole && matchStatus) ? '' : 'none';
+        });
+    }
+</script>
+</body>
+</html>
