@@ -9,5 +9,4 @@ public class MiniExchangeApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(MiniExchangeApplication.class, args);
 	}
-
 }

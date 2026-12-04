@@ -2,12 +2,13 @@ package mini_exchange;
 
 import jakarta.persistence.EntityManager;
 import mini_exchange.repository.*;
+import mini_exchange.service.MarketService;
+import mini_exchange.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import mini_exchange.service.MarketService;
-import javax.sql.DataSource;
 
+import javax.sql.DataSource;
 
 @Configuration
 public class SpringConfig {
@@ -22,9 +23,14 @@ public class SpringConfig {
 
     @Bean
     public UserRepository userRepository() {
-        return new JdbcUserRepository(dataSource);
-//        return new JdbcTemplateUserRepository(dataSource);
+        return new JdbcTemplateUserRepository(dataSource);
+//        return new JdbcUserRepository(dataSource);
 //        return new JpaUserRepository(em);
+    }
+
+    @Bean
+    public UserService userService() {
+        return new UserService(userRepository());
     }
 
     @Bean
@@ -46,6 +52,7 @@ public class SpringConfig {
     public JdbcTemplateSurvAlertRepository survAlertRepository() {
         return new JdbcTemplateSurvAlertRepository(dataSource);
     }
+
     @Bean
     public MarketService marketService() {
         return new MarketService(stockRepository(), monitorRepository());

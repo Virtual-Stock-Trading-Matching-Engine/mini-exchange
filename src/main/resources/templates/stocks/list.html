@@ -142,6 +142,35 @@
             color: var(--text-primary);
         }
 
+        .user-session-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .user-session-name {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .btn-logout {
+            padding: 6px 12px;
+            border: 1px solid var(--line-mid);
+            background-color: var(--bg-surface);
+            color: var(--color-up);
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            border-radius: 3px;
+        }
+
+        .btn-logout:hover {
+            background-color: var(--color-up-soft);
+            border-color: var(--color-up);
+        }
+
         .content {
             flex: 1;
             padding: 26px 36px 60px;
@@ -365,6 +394,10 @@
         </div>
         <nav class="sidebar-nav">
             <a href="/stocks" class="nav-item active">전체 종목</a>
+            <th:block th:if="${session.loginUser != null and session.loginUser.role == 'ADMIN'}">
+                <a href="/surveillance" class="nav-item">시장감시</a>
+                <a href="/admin/users" class="nav-item">계정 관리</a>
+            </th:block>
         </nav>
     </aside>
 
@@ -372,6 +405,13 @@
     <div class="main-wrapper">
         <header class="top-bar">
             <h2 class="page-title">전체 종목 시세</h2>
+            <div th:if="${session.loginUser != null}" class="user-session-area">
+                <span>
+                    <span class="user-session-name" th:text="${session.loginUser.name}">사용자</span>
+                    <span th:text="|(${session.loginUser.role})|">(USER)</span>
+                </span>
+                <a href="/logout" class="btn-logout">로그아웃</a>
+            </div>
         </header>
 
         <main class="content">

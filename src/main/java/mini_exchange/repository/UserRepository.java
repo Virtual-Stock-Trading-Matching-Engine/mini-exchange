@@ -6,10 +6,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository {
-    User save(User user);
-    Optional<User> findById(Integer userId);
-    Optional<User> findByLoginId(String loginId);
-    List<User> findAll();
-    void updateStatus(Integer userId, String status);
-    void updateRole(Integer userId, String role);
+    public List<User> findAll();
+    public Optional<User> findById(Integer userId);
+    public Optional<User> findByLoginId(String loginId);
+    public User save(User user);
+    public void updateRole(Integer userId, String newRole);
+    public void updateStatus(Integer userId, String newStatus);
+    public void updateLastLoginAt(Integer userId);
 }

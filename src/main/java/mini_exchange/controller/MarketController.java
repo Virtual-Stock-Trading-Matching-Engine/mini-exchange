@@ -1,5 +1,6 @@
 package mini_exchange.controller;
 
+import jakarta.servlet.http.HttpSession;
 import mini_exchange.domain.MarketSnapshot;
 import mini_exchange.domain.Order;
 import mini_exchange.service.MarketService;
@@ -20,7 +21,10 @@ public class MarketController {
     }
 
     @GetMapping({"/", "/stocks"})
-    public String stockList(Model model) {
+    public String stockList(HttpSession session, Model model) {
+        if (session.getAttribute("loginUser") == null) {
+            return "redirect:/login";
+        }
         model.addAttribute("stocks", marketService.findAllStocks());
         return "stocks/list";
     }
