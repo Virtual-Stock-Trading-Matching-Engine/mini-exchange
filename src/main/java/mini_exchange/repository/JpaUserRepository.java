@@ -3,7 +3,7 @@ package mini_exchange.repository;
 import jakarta.persistence.EntityManager;
 import mini_exchange.domain.User;
 
-import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,13 +16,8 @@ public class JpaUserRepository implements UserRepository {
 
     @Override
     public User save(User user) {
-        Number userId = (Number) em.createNativeQuery("select SEQ_USER.NEXTVAL from dual").getSingleResult();
-        user.setUserId(userId.intValue());
         if (user.getStatus() == null) {
             user.setStatus("ACTIVE");
-        }
-        if (user.getCreatedAt() == null) {
-            user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         }
         em.persist(user);
         return user;
@@ -61,6 +56,14 @@ public class JpaUserRepository implements UserRepository {
         User user = em.find(User.class, userId);
         if (user != null) {
             user.setRole(role);
+        }
+    }
+
+    @Override
+    public void updateLastLoginAt(Integer userId) {
+        User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setLastLoginAt(LocalDateTime.now());
         }
     }
 }

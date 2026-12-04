@@ -21,7 +21,7 @@ public class AuthController {
     @GetMapping("/login")
     public String loginForm(HttpSession session) {
         if (session.getAttribute("loginUser") != null) {
-            return "redirect:/stocks    ";
+            return "redirect:/stocks";
         }
         return "login";
     }

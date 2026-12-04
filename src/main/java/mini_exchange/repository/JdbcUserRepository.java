@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -119,6 +120,23 @@ public class JdbcUserRepository implements UserRepository {
         update("update USERS set role = ? where user_id = ?", role, userId);
     }
 
+    @Override
+    public void updateLastLoginAt(Integer userId) {
+        String sql = "update USERS set last_login_at = SYSTIMESTAMP where user_id = ?";
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        try {
+            conn = getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setInt(1, userId);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            close(conn, pstmt, null);
+        }
+    }
+
     private void update(String sql, String value, Integer userId) {
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -143,8 +161,10 @@ public class JdbcUserRepository implements UserRepository {
         user.setName(rs.getString("name"));
         user.setRole(rs.getString("role"));
         user.setStatus(rs.getString("status"));
-        user.setCreatedAt(rs.getTimestamp("created_at"));
-        user.setLastLoginAt(rs.getTimestamp("last_login_at"));
+        Timestamp createdAt = rs.getTimestamp("created_at");
+        Timestamp lastLoginAt = rs.getTimestamp("last_login_at");
+        user.setCreatedAt(createdAt != null ? createdAt.toLocalDateTime() : null);
+        user.setLastLoginAt(lastLoginAt != null ? lastLoginAt.toLocalDateTime() : null);
         return user;
     }
 
