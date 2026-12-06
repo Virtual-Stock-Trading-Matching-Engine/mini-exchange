@@ -1,0 +1,647 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>가상 주식 - 시장감시 대시보드</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <style>
+        :root {
+            --bg-body: #ffffff;
+            --bg-content: #e6ebf2;
+            --bg-brand: #e6ebf2;
+            --bg-table: #ffffff;
+            --bg-surface: #f8fafc;
+            --bg-header: #eef2f7;
+            --bg-hover: #f1f5f9;
+            --accent: #2f7a6f;
+            --accent-soft: rgba(47, 122, 111, 0.14);
+            --line-strong: #191f28;
+            --line-mid: #cbd5e1;
+            --line-light: #e2e8f0;
+            --text-primary: #111827;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --color-up: #d60000;
+            --color-up-soft: #fff1f2;
+            --color-down: #0051c7;
+            --color-down-soft: #eff6ff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .layout { display: flex; min-height: 100vh; }
+
+        /* 왼쪽 사이드바 */
+        .sidebar {
+            width: 220px;
+            background-color: var(--bg-surface);
+            border-right: 1px solid var(--line-mid);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .sidebar-brand {
+            padding: 24px 20px;
+            background-color: var(--bg-brand);
+            border-bottom: 1px solid var(--line-mid);
+            cursor: pointer;
+        }
+        .sidebar-brand h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--text-primary);
+        }
+        .sidebar-brand span {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent);
+            background-color: var(--accent-soft);
+            padding: 2px 7px;
+            border-radius: 3px;
+        }
+        .sidebar-nav {
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-left: 3px solid transparent;
+        }
+        .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
+        .nav-item.active {
+            color: var(--accent);
+            background-color: var(--accent-soft);
+            border-left-color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* 메인 영역 */
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .top-bar {
+            padding: 18px 36px;
+            border-bottom: 1px solid var(--line-mid);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            background-color: var(--bg-body);
+        }
+        .page-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+            color: var(--text-primary);
+        }
+        .user-session-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .user-session-name { font-weight: 700; color: var(--text-primary); }
+        .btn-logout {
+            padding: 6px 12px;
+            border: 1px solid var(--line-mid);
+            background-color: var(--bg-surface);
+            color: var(--color-up);
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            border-radius: 3px;
+        }
+        .btn-logout:hover { background-color: var(--color-up-soft); border-color: var(--color-up); }
+
+        .content {
+            flex: 1;
+            padding: 26px 36px 60px;
+            background-color: var(--bg-content);
+        }
+
+        .sub-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .page-desc { font-size: 13px; color: var(--text-secondary); margin: 0; }
+        .timestamp { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+        .card {
+            background: var(--bg-table);
+            border: 1px solid var(--line-mid);
+            border-radius: 4px;
+            padding: 18px 20px;
+        }
+
+        /* 검색 필터 */
+        .filter-form {
+            display: grid;
+            grid-template-columns: 1.2fr 1.2fr 1fr 1fr 1fr 1fr auto;
+            gap: 12px;
+            align-items: end;
+            margin-bottom: 18px;
+        }
+        .filter-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .filter-group input, .filter-group select {
+            font-family: inherit;
+            width: 100%;
+            height: 36px;
+            padding: 0 10px;
+            border: 1px solid var(--line-mid);
+            border-radius: 3px;
+            font-size: 13px;
+            color: var(--text-primary);
+            background: #fff;
+        }
+        .filter-group input:focus, .filter-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .filter-actions { display: flex; gap: 6px; }
+        .btn-reset {
+            height: 36px;
+            padding: 0 14px;
+            border: 1px solid var(--line-mid);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            border-radius: 3px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-reset:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .btn-search {
+            font-family: inherit;
+            height: 36px;
+            padding: 0 18px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            border-radius: 3px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-search:hover { opacity: 0.92; }
+
+        /* KPI 카드 */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .kpi-card {
+            background: #fff;
+            border: 1px solid var(--line-mid);
+            border-radius: 4px;
+            padding: 16px 20px;
+            border-left: 4px solid var(--accent);
+        }
+        .kpi-card.red { border-left-color: #dc2626; }
+        .kpi-card.purple { border-left-color: #7c3aed; }
+        .kpi-card.amber { border-left-color: #d97706; }
+        .kpi-label { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; margin-bottom: 8px; }
+        .kpi-value { font-size: 26px; font-weight: 800; color: var(--text-primary); }
+        .kpi-unit { font-size: 13px; font-weight: 500; color: var(--text-muted); margin-left: 3px; }
+
+        /* 중단 3단 그리드 */
+        .mid-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.15fr;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--line-light);
+        }
+        .card-title { font-size: 14.5px; font-weight: 800; color: var(--text-primary); }
+        .card-sub { font-size: 12px; color: var(--text-muted); }
+
+        .bar-row {
+            display: grid;
+            grid-template-columns: 95px 1fr 32px;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 11px;
+            font-size: 13px;
+        }
+        .bar-name { color: var(--text-primary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar-track { background: var(--bg-header); height: 8px; border-radius: 99px; overflow: hidden; }
+        .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+        .bar-fill.purple { background: #7c3aed; }
+        .bar-count { text-align: right; font-weight: 700; color: var(--text-primary); font-size: 12.5px; }
+
+        .warn-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 10px;
+            border-radius: 4px;
+            background: var(--bg-surface);
+            border: 1px solid var(--line-light);
+            margin-bottom: 8px;
+        }
+        .warn-left { display: flex; align-items: center; gap: 10px; }
+        .warn-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 3px;
+        }
+        .warn-DANGER { background: #fee2e2; color: #b91c1c; }
+        .warn-WARNING { background: #ffedd5; color: #c2410c; }
+        .warn-CAUTION { background: #fef3c7; color: #b45309; }
+        .warn-stock-name { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+        .warn-stock-sub { font-size: 11.5px; color: var(--text-secondary); }
+        .status-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 3px;
+        }
+        .status-HALTED { background: #dc2626; color: #fff; }
+        .status-NORMAL { background: #dcfce7; color: #15803d; }
+
+        /* 경보 목록 테이블 */
+        .table-card {
+            background: var(--bg-table);
+            border-top: 2px solid var(--line-strong);
+            border-bottom: 1px solid var(--line-mid);
+            border-left: 1px solid var(--line-mid);
+            border-right: 1px solid var(--line-mid);
+            padding: 18px 20px;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            background: var(--bg-header);
+            color: var(--text-secondary);
+            font-weight: 700;
+            text-align: left;
+            padding: 11px 12px;
+            border-bottom: 1px solid var(--line-mid);
+            font-size: 12px;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--line-light);
+            color: var(--text-primary);
+        }
+        tr.alert-row { cursor: pointer; }
+        tr.alert-row:hover { background: var(--bg-hover); }
+        tr.alert-row.open { background: var(--accent-soft); }
+        .type-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 3px;
+        }
+        .type-PRICE_JUMP { background: #fee2e2; color: #dc2626; }
+        .type-WASH_TRADE { background: #ede9fe; color: #7c3aed; }
+        .type-SPOOFING { background: #fef3c7; color: #d97706; }
+
+        tr.evidence-row { display: none; background: var(--bg-surface); }
+        tr.evidence-row.show { display: table-row; }
+        .evidence-box {
+            padding: 14px 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .ev-card {
+            background: #fff;
+            border: 1px solid var(--line-mid);
+            border-radius: 4px;
+            padding: 14px 16px;
+        }
+        .ev-title { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
+        .ev-grid {
+            display: grid;
+            grid-template-columns: 95px 1fr;
+            row-gap: 6px;
+            font-size: 12.5px;
+        }
+        .ev-key { color: var(--text-muted); }
+        .ev-val { color: var(--text-primary); font-weight: 600; }
+        .ev-note { margin-top: 10px; font-size: 12px; color: var(--accent); font-weight: 700; }
+        .empty-msg { text-align: center; padding: 30px; color: var(--text-muted); font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    <!-- 왼쪽 사이드바 (list.html과 동일) -->
+    <aside class="sidebar">
+        <div class="sidebar-brand" onclick="location.href='/'">
+            <h1>가상 주식</h1>
+            <span>KRX 모의거래소</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/stocks" class="nav-item">전체 종목</a>
+            <th:block th:if="${session.loginUser != null and session.loginUser.role == 'ADMIN'}">
+                <a href="/surveillance" class="nav-item active">시장감시</a>
+                <a href="/admin/users" class="nav-item">계정 관리</a>
+            </th:block>
+        </nav>
+    </aside>
+
+    <!-- 메인 -->
+    <div class="main-wrapper">
+        <header class="top-bar">
+            <h2 class="page-title">시장감시 대시보드</h2>
+            <div th:if="${session.loginUser != null}" class="user-session-area">
+                <span>
+                    <span class="user-session-name" th:text="${session.loginUser.name}">관리자</span>
+                    <span th:text="|(${session.loginUser.role})|">(ADMIN)</span>
+                </span>
+                <a href="/logout" class="btn-logout">로그아웃</a>
+            </div>
+        </header>
+
+        <main class="content">
+            <div class="sub-header">
+                <p class="page-desc">이상 징후 경보를 조건별로 검색하고, 종목·회원사별 현황과 시장경보 지정 종목을 확인합니다.</p>
+                <div class="timestamp" th:if="${now != null}" th:text="${#temporals.format(now, 'yyyy-MM-dd HH:mm:ss')} + ' 기준'">기준 시각</div>
+            </div>
+
+            <!-- 검색 필터 -->
+            <form class="card filter-form" th:action="@{/surveillance}" method="get">
+                <div class="filter-group">
+                    <label>탐지 시작</label>
+                    <input type="datetime-local" name="from" th:value="${paramFrom}">
+                </div>
+                <div class="filter-group">
+                    <label>탐지 종료</label>
+                    <input type="datetime-local" name="to" th:value="${paramTo}">
+                </div>
+                <div class="filter-group">
+                    <label>종목</label>
+                    <select name="stockCode">
+                        <option value="">전체 종목</option>
+                        <option th:each="s : ${stocks}"
+                                th:value="${s.stockCode}"
+                                th:text="${s.stockName + ' (' + s.stockCode + ')'}"
+                                th:selected="${s.stockCode == paramStockCode}"></option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>경보 유형</label>
+                    <select name="alertType">
+                        <option value="">전체 유형</option>
+                        <option value="PRICE_JUMP" th:selected="${paramAlertType == 'PRICE_JUMP'}">시세 급변 (PRICE_JUMP)</option>
+                        <option value="WASH_TRADE" th:selected="${paramAlertType == 'WASH_TRADE'}">가장매매 (WASH_TRADE)</option>
+                        <option value="SPOOFING" th:selected="${paramAlertType == 'SPOOFING'}">허수호가 (SPOOFING)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>회원사</label>
+                    <select name="brokerCode">
+                        <option value="">전체 회원사</option>
+                        <option th:each="entry : ${brokerNameMap}"
+                                th:value="${entry.key}"
+                                th:text="${entry.value + ' (' + entry.key + ')'}"
+                                th:selected="${entry.key == paramBrokerCode}"></option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>계좌번호</label>
+                    <input type="text" name="accountNo" placeholder="예: 4001-0009" th:value="${paramAccountNo}">
+                </div>
+                <div class="filter-actions">
+                    <a th:href="@{/surveillance}" class="btn-reset">초기화</a>
+                    <button type="submit" class="btn-search">검색</button>
+                </div>
+            </form>
+
+            <!-- 상단 KPI 요약 카드 4개 -->
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">검색된 경보</div>
+                    <div class="kpi-value"><span th:text="${alerts != null ? #lists.size(alerts) : 0}">0</span><span class="kpi-unit">건</span></div>
+                </div>
+                <div class="kpi-card red">
+                    <div class="kpi-label">시세 급변 (PRICE_JUMP)</div>
+                    <div class="kpi-value"><span th:text="${typeCounts != null and typeCounts['PRICE_JUMP'] != null ? typeCounts['PRICE_JUMP'] : 0}">0</span><span class="kpi-unit">건</span></div>
+                </div>
+                <div class="kpi-card purple">
+                    <div class="kpi-label">가장매매 (WASH_TRADE)</div>
+                    <div class="kpi-value"><span th:text="${typeCounts != null and typeCounts['WASH_TRADE'] != null ? typeCounts['WASH_TRADE'] : 0}">0</span><span class="kpi-unit">건</span></div>
+                </div>
+                <div class="kpi-card amber">
+                    <div class="kpi-label">허수호가 (SPOOFING)</div>
+                    <div class="kpi-value"><span th:text="${typeCounts != null and typeCounts['SPOOFING'] != null ? typeCounts['SPOOFING'] : 0}">0</span><span class="kpi-unit">건</span></div>
+                </div>
+            </section>
+
+            <!-- 중단 통계 & 시장경보 지정 종목 -->
+            <section class="mid-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">종목별 경보 건수</span>
+                        <span class="card-sub" th:text="'상위 ' + ${stockCounts != null ? #lists.size(stockCounts) : 0} + '종목'">상위 0종목</span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(stockCounts)}" class="empty-msg">집계된 데이터가 없습니다.</div>
+                    <div class="bar-row" th:each="entry : ${stockCounts}">
+                        <span class="bar-name" th:text="${entry.name}">종목명</span>
+                        <div class="bar-track">
+                            <div class="bar-fill" th:style="'width:' + (${maxStockCount > 0 ? entry.value * 100 / maxStockCount : 0}) + '%'"></div>
+                        </div>
+                        <span class="bar-count" th:text="${entry.value}">0</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">회원사별 경보 건수</span>
+                        <span class="card-sub">BROKER alert_count</span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(brokerCounts)}" class="empty-msg">집계된 데이터가 없습니다.</div>
+                    <div class="bar-row" th:each="entry : ${brokerCounts}">
+                        <span class="bar-name" th:text="${entry.name}">회원사</span>
+                        <div class="bar-track">
+                            <div class="bar-fill purple" th:style="'width:' + (${maxBrokerCount > 0 ? entry.value * 100 / maxBrokerCount : 0}) + '%'"></div>
+                        </div>
+                        <span class="bar-count" th:text="${entry.value}">0</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">시장경보 지정 종목</span>
+                        <span class="card-sub" th:text="${warningStocks != null ? #lists.size(warningStocks) : 0} + '종목 · 거래정지 ' + ${haltedCount != null ? haltedCount : 0}">0종목 · 거래정지 0</span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(warningStocks)}" class="empty-msg">현재 시장경보 지정 종목이 없습니다.</div>
+                    <div class="warn-item" th:each="ws : ${warningStocks}">
+                        <div class="warn-left">
+                            <span class="warn-badge"
+                                  th:classappend="'warn-' + ${ws.warningLevel}"
+                                  th:text="${ws.warningLevel == 'DANGER' ? '투자위험' : (ws.warningLevel == 'WARNING' ? '투자경고' : '투자주의')}">투자주의</span>
+                            <div>
+                                <div class="warn-stock-name" th:text="${ws.stockName}">종목명</div>
+                                <div class="warn-stock-sub" th:text="'기준가 ' + ${#numbers.formatInteger(ws.basePrice, 0, 'COMMA')} + '원 · 현재가 ' + ${#numbers.formatInteger(ws.currentPrice, 0, 'COMMA')} + '원'">시세 요약</div>
+                            </div>
+                        </div>
+                        <span class="status-pill"
+                              th:classappend="'status-' + ${ws.tradeStatus}"
+                              th:text="${ws.tradeStatus == 'HALTED' ? '거래정지' : '정상'}">정상</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 하단 경보 목록 & 근거 주문/체결 상세 -->
+            <section class="table-card">
+                <div class="card-header">
+                    <span class="card-title">경보 목록</span>
+                    <span class="card-sub" th:text="'검색 결과 ' + ${alerts != null ? #lists.size(alerts) : 0} + '건 · 최근 탐지 순 · 행을 누르면 근거 주문·체결 표시'">검색 결과 0건</span>
+                </div>
+
+                <table>
+                    <thead>
+                    <tr>
+                        <th style="width:36px;"></th>
+                        <th>경보 아이디</th>
+                        <th>탐지 시각</th>
+                        <th>유형</th>
+                        <th>종목</th>
+                        <th>회원사</th>
+                        <th>계좌번호</th>
+                        <th>경보 내용</th>
+                        <th>근거 주문</th>
+                        <th>근거 체결</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(alerts)}">
+                        <td colspan="10" class="empty-msg">조건에 일치하는 시장감시 경보가 없습니다.</td>
+                    </tr>
+                    <th:block th:each="a : ${alerts}"
+                              th:with="ev=${evidenceMap != null ? evidenceMap[a.alertId] : null},
+                                       sName=${stockNameMap != null and stockNameMap[a.stockCode] != null ? stockNameMap[a.stockCode] : a.stockCode},
+                                       bName=${brokerNameMap != null and brokerNameMap[a.brokerCode] != null ? brokerNameMap[a.brokerCode] : a.brokerCode}">
+                        <tr class="alert-row" th:onclick="'toggleEvidence(' + ${a.alertId} + ', this)'">
+                            <td class="arrow-cell">▸</td>
+                            <td th:text="${a.alertId}">1</td>
+                            <td th:text="${a.detectedAt != null ? #dates.format(a.detectedAt, 'HH:mm:ss') : '-'}">14:31:52</td>
+                            <td>
+                                <span class="type-badge"
+                                      th:classappend="'type-' + ${a.alertType}"
+                                      th:text="${a.alertType == 'PRICE_JUMP' ? '시세 급변' : (a.alertType == 'WASH_TRADE' ? '가장매매' : (a.alertType == 'SPOOFING' ? '허수호가' : a.alertType))}">시세 급변</span>
+                            </td>
+                            <td><strong th:text="${sName}">종목명</strong></td>
+                            <td th:text="${bName}">회원사</td>
+                            <td th:text="${a.accountNo}">계좌번호</td>
+                            <td th:text="${a.detail}">경보 상세 내용</td>
+                            <td th:text="${a.refOrderSeq != null ? '#' + a.refOrderSeq : '-'}">#1</td>
+                            <td th:text="${a.refTradeId != null ? a.refTradeId : '-'}">-</td>
+                        </tr>
+
+                        <!-- 클릭 시 펼쳐지는 근거 주문 & 근거 체결 상세 영역 -->
+                        <tr class="evidence-row" th:id="'ev-' + ${a.alertId}">
+                            <td colspan="10">
+                                <div class="evidence-box">
+                                    <!-- 근거 주문 카드 -->
+                                    <div class="ev-card">
+                                        <div class="ev-title" th:text="'근거 주문 · ' + ${sName} + (${a.refOrderSeq != null ? ' #' + a.refOrderSeq : ''})">근거 주문</div>
+                                        <div th:if="${ev == null or ev.refOrder == null}" class="ev-key">연결된 근거 주문 내역이 없습니다.</div>
+                                        <div th:if="${ev != null and ev.refOrder != null}" class="ev-grid">
+                                            <span class="ev-key">회원사 / 계좌</span>
+                                            <span class="ev-val" th:text="${bName} + ' (' + ${ev.refOrder.brokerCode} + ') / ' + ${ev.refOrder.accountNo}">회원사 / 계좌</span>
+                                            <span class="ev-key">매매 구분</span>
+                                            <span class="ev-val" th:text="${ev.refOrder.side == 'BUY' ? '매수' : '매도'} + ' · ' + ${ev.refOrder.orderType}">매수 · 지정가</span>
+                                            <span class="ev-key">가격 / 수량</span>
+                                            <span class="ev-val" th:text="(${ev.refOrder.price != null ? #numbers.formatInteger(ev.refOrder.price, 0, 'COMMA') + '원' : '시장가'}) + ' / ' + ${#numbers.formatInteger(ev.refOrder.qty, 0, 'COMMA')} + '주'">가격 / 수량</span>
+                                            <span class="ev-key">미체결 잔량</span>
+                                            <span class="ev-val" th:text="${#numbers.formatInteger(ev.refOrder.remainQty, 0, 'COMMA')} + '주 (' + ${ev.refOrder.status} + ')'">0주</span>
+                                            <span class="ev-key">접수 시각</span>
+                                            <span class="ev-val" th:text="${ev.refOrder.createdAt != null ? #dates.format(ev.refOrder.createdAt, 'yyyy-MM-dd HH:mm:ss') : '-'}">접수 시각</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 근거 체결 카드 -->
+                                    <div class="ev-card">
+                                        <div class="ev-title" th:text="${a.refTradeId != null ? '근거 체결 · 체결 번호 ' + a.refTradeId : '근거 체결'}">근거 체결</div>
+                                        <div th:if="${ev == null or ev.refTrade == null}" class="ev-key">체결 없이 주문 단계에서 탐지된 경보입니다.</div>
+                                        <div th:if="${ev != null and ev.refTrade != null}">
+                                            <div class="ev-grid">
+                                                <span class="ev-key">체결가 / 수량</span>
+                                                <span class="ev-val" th:text="${#numbers.formatInteger(ev.refTrade.price, 0, 'COMMA')} + '원 / ' + ${#numbers.formatInteger(ev.refTrade.qty, 0, 'COMMA')} + '주'">체결가 / 수량</span>
+                                                <span class="ev-key">매수 주문</span>
+                                                <span class="ev-val" th:text="'#' + ${ev.refTrade.buyOrderSeq} + (${ev.buyOrder != null ? ' · ' + (brokerNameMap[ev.buyOrder.brokerCode] != null ? brokerNameMap[ev.buyOrder.brokerCode] : ev.buyOrder.brokerCode) + ' ' + ev.buyOrder.accountNo : ''})">#매수주문</span>
+                                                <span class="ev-key">매도 주문</span>
+                                                <span class="ev-val" th:text="'#' + ${ev.refTrade.sellOrderSeq} + (${ev.sellOrder != null ? ' · ' + (brokerNameMap[ev.sellOrder.brokerCode] != null ? brokerNameMap[ev.sellOrder.brokerCode] : ev.sellOrder.brokerCode) + ' ' + ev.sellOrder.accountNo : ''})">#매도주문</span>
+                                                <span class="ev-key">체결 시각</span>
+                                                <span class="ev-val" th:text="${ev.refTrade.tradedAt != null ? #dates.format(ev.refTrade.tradedAt, 'yyyy-MM-dd HH:mm:ss') : '-'}">체결 시각</span>
+                                            </div>
+                                            <div class="ev-note" th:if="${a.alertType == 'WASH_TRADE'}">매수·매도 주문의 회원사와 계좌가 같아 가장매매로 탐지됨</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </th:block>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script>
+    function toggleEvidence(alertId, rowEl) {
+        const target = document.getElementById('ev-' + alertId);
+        if (!target) return;
+        const isOpen = target.classList.contains('show');
+        target.classList.toggle('show', !isOpen);
+        rowEl.classList.toggle('open', !isOpen);
+        const arrow = rowEl.querySelector('.arrow-cell');
+        if (arrow) arrow.textContent = isOpen ? '▸' : '▾';
+    }
+</script>
+</body>
+</html>
