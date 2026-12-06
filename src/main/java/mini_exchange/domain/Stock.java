@@ -17,6 +17,18 @@ public class Stock {
     private String tradeStatus;
     private String warningLevel;
 
+    // 집계, 순위 분석
+    private Integer tradeCount;
+    private Long tradingValue;
+    private Double avgTradePrice;
+    private Long marketAvgTradingValue;
+    private Boolean aboveMarketAvg;
+    private Double changeRate;
+    private Double popularityScore;
+    private Integer popularityRank;
+    private Integer tradingValueRank;
+    private Integer volumeRank;
+
     public String getStockCode() {
         return stockCode;
     }
@@ -106,5 +118,65 @@ public class Stock {
     }
     public void setWarningLevel(String warningLevel) {
         this.warningLevel = warningLevel;
+    }
+    public Integer getTradeCount() {
+        return tradeCount;
+    }
+    public void setTradeCount(Integer tradeCount) {
+        this.tradeCount = tradeCount;
+    }
+    public Long getTradingValue() {
+        return tradingValue;
+    }
+    public void setTradingValue(Long tradingValue) {
+        this.tradingValue = tradingValue;
+    }
+    public Double getAvgTradePrice() {
+        return avgTradePrice;
+    }
+    public void setAvgTradePrice(Double avgTradePrice) {
+        this.avgTradePrice = avgTradePrice;
+    }
+    public Long getMarketAvgTradingValue() {
+        return marketAvgTradingValue;
+    }
+    public void setMarketAvgTradingValue(Long marketAvgTradingValue) {
+        this.marketAvgTradingValue = marketAvgTradingValue;
+    }
+    public Boolean getAboveMarketAvg() {
+        return aboveMarketAvg;
+    }
+    public void setAboveMarketAvg(Boolean aboveMarketAvg) {
+        this.aboveMarketAvg = aboveMarketAvg;
+    }
+    public Double getChangeRate() {
+        return changeRate;
+    }
+    public void setChangeRate(Double changeRate) {
+        this.changeRate = changeRate;
+    }
+    public Double getPopularityScore() {
+        return popularityScore;
+    }
+    public void setPopularityScore(Double popularityScore) {
+        this.popularityScore = popularityScore;
+    }
+    public Integer getPopularityRank() {
+        return popularityRank;
+    }
+    public void setPopularityRank(Integer popularityRank) {
+        this.popularityRank = popularityRank;
+    }
+    public Integer getTradingValueRank() {
+        return tradingValueRank;
+    }
+    public void setTradingValueRank(Integer tradingValueRank) {
+        this.tradingValueRank = tradingValueRank;
+    }
+    public Integer getVolumeRank() {
+        return volumeRank;
+    }
+    public void setVolumeRank(Integer volumeRank) {
+        this.volumeRank = volumeRank;
     }
 }

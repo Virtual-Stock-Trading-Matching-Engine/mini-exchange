@@ -28,6 +28,7 @@
             --color-down: #0051c7;
             --color-down-soft: #eff6ff;
             --color-flat: #475569;
+            --star-active: #f59e0b;
         }
 
         * {
@@ -86,7 +87,8 @@
         }
 
         .sidebar-nav {
-            padding: 16px 12px;
+            flex: 1;
+            padding: 16px 12px 28px;
             display: flex;
             flex-direction: column;
             gap: 4px;
@@ -95,6 +97,7 @@
         .nav-item {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 10px;
             padding: 11px 14px;
             font-size: 14px;
@@ -102,6 +105,7 @@
             color: var(--text-secondary);
             text-decoration: none;
             border-left: 3px solid transparent;
+            cursor: pointer;
         }
 
         .nav-item:hover {
@@ -114,6 +118,30 @@
             background-color: var(--accent-soft);
             border-left-color: var(--accent);
             font-weight: 700;
+        }
+
+        .nav-watchlist {
+            margin-top: auto;
+        }
+
+        .nav-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background-color: var(--bg-header);
+            color: var(--text-secondary);
+        }
+
+        .nav-item.active .nav-badge {
+            background-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background-color: var(--line-light);
+            margin: 8px 6px;
         }
 
         /* 메인 */
@@ -177,12 +205,44 @@
             background-color: var(--bg-content);
         }
 
-        /* 검색 바 */
+        /* 상단 필터 버튼 & 검색 바 */
         .toolbar {
             display: flex;
-            justify-content: flex-end;
+            justify-content: space-between;
             align-items: center;
-            margin-bottom: 16px;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            font-family: inherit;
+            padding: 8px 13px;
+            border: 1px solid var(--line-mid);
+            background-color: var(--bg-table);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .tab-btn.active {
+            background-color: var(--line-strong);
+            border-color: var(--line-strong);
+            color: #ffffff;
         }
 
         .search-input {
@@ -216,7 +276,7 @@
         }
 
         thead th {
-            padding: 13px 16px;
+            padding: 13px 14px;
             font-size: 12px;
             font-weight: 700;
             color: var(--text-secondary);
@@ -239,7 +299,7 @@
         }
 
         tbody td {
-            padding: 14px 16px;
+            padding: 14px 14px;
             font-size: 14px;
             font-weight: 500;
             vertical-align: middle;
@@ -248,6 +308,49 @@
 
         .left { text-align: left; }
         .center { text-align: center; }
+
+        /* 관심종목 별표 */
+        .star-btn {
+            background: none;
+            border: 1px solid var(--line-mid);
+            border-radius: 3px;
+            padding: 4px 8px;
+            font-size: 14px;
+            line-height: 1;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .star-btn:hover {
+            border-color: var(--star-active);
+            color: var(--star-active);
+        }
+
+        .star-btn.active {
+            color: var(--star-active);
+            border-color: var(--star-active);
+            background-color: #fffbeb;
+        }
+
+        /* 순위 배지 */
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 26px;
+            height: 24px;
+            padding: 0 6px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 800;
+            background-color: var(--bg-header);
+            color: var(--text-secondary);
+        }
+
+        .rank-top {
+            background-color: var(--accent-soft);
+            color: var(--accent);
+        }
 
         /* 종목명 */
         .stock-cell {
@@ -359,8 +462,12 @@
                 border-bottom: none;
             }
             .sidebar-nav {
+                flex: initial;
                 flex-direction: row;
                 padding: 0 14px;
+            }
+            .nav-watchlist {
+                margin-top: 0;
             }
             .nav-item {
                 border-left: none;
@@ -370,6 +477,9 @@
             .nav-item.active {
                 border-left-color: transparent;
                 border-bottom-color: var(--accent);
+            }
+            .sidebar-divider {
+                display: none;
             }
             .top-bar {
                 padding: 16px;
@@ -388,23 +498,30 @@
 <div class="layout">
     <!-- 왼쪽 사이드바 -->
     <aside class="sidebar">
-        <div class="sidebar-brand" onclick="location.href='/'">
+        <div class="sidebar-brand" onclick="location.href='/stocks'">
             <h1>가상 주식</h1>
             <span>KRX 모의거래소</span>
         </div>
         <nav class="sidebar-nav">
-            <a href="/stocks" class="nav-item active">전체 종목</a>
+            <a href="/stocks" id="navAllStocks" class="nav-item active" onclick="switchSidebarMode('ALL', event)">
+                <span>전체 종목</span>
+            </a>
             <th:block th:if="${session.loginUser != null and session.loginUser.role == 'ADMIN'}">
-                <a href="/surveillance" class="nav-item">시장감시</a>
-                <a href="/admin/users" class="nav-item">계정 관리</a>
+                <div class="sidebar-divider"></div>
+                <a href="/surveillance" class="nav-item"><span>시장감시</span></a>
+                <a href="/admin/users" class="nav-item"><span>계정 관리</span></a>
             </th:block>
+            <a href="/stocks?tab=fav" id="navWatchlist" class="nav-item nav-watchlist" onclick="switchSidebarMode('FAV', event)">
+                <span>관심종목</span>
+                <span id="favCountBadge" class="nav-badge">0</span>
+            </a>
         </nav>
     </aside>
 
     <!-- 메인 -->
     <div class="main-wrapper">
         <header class="top-bar">
-            <h2 class="page-title">전체 종목 시세</h2>
+            <h2 id="pageTitle" class="page-title">전체 종목 시세</h2>
             <div th:if="${session.loginUser != null}" class="user-session-area">
                 <span>
                     <span class="user-session-name" th:text="${session.loginUser.name}">사용자</span>
@@ -415,8 +532,18 @@
         </header>
 
         <main class="content">
-            <!-- 검색 -->
+            <!-- 상단 필터/순위 버튼 & 검색 -->
             <div class="toolbar">
+                <div class="filter-tabs">
+                    <button type="button" class="tab-btn active" data-sort="DEFAULT" onclick="setSortMode('DEFAULT', this)">전체</button>
+                    <button type="button" class="tab-btn" data-sort="ABOVE_AVG" onclick="setSortMode('ABOVE_AVG', this)">시장평균 상회</button>
+                    <button type="button" class="tab-btn" data-sort="POPULAR" onclick="setSortMode('POPULAR', this)">인기 상위</button>
+                    <button type="button" class="tab-btn" data-sort="VALUE" onclick="setSortMode('VALUE', this)">거래대금 상위</button>
+                    <button type="button" class="tab-btn" data-sort="VOLUME" onclick="setSortMode('VOLUME', this)">거래량 상위</button>
+                    <button type="button" class="tab-btn" data-sort="UP" onclick="setSortMode('UP', this)">상승률 상위</button>
+                    <button type="button" class="tab-btn" data-sort="DOWN" onclick="setSortMode('DOWN', this)">하락률 상위</button>
+                </div>
+
                 <input type="text"
                        id="stockSearch"
                        class="search-input"
@@ -429,29 +556,50 @@
                 <table>
                     <thead>
                     <tr>
+                        <th class="center" style="width: 52px;">관심</th>
+                        <th class="center" style="width: 58px;">순위</th>
                         <th class="left">종목명</th>
                         <th>현재가</th>
                         <th>전일대비</th>
+                        <th>거래대금</th>
+                        <th>누적거래량</th>
                         <th>기준가</th>
                         <th>시가</th>
                         <th>고가</th>
                         <th>저가</th>
-                        <th>누적거래량</th>
                     </tr>
                     </thead>
                     <tbody id="stockTableBody">
                     <tr th:if="${#lists.isEmpty(stocks)}" class="empty-row">
-                        <td colspan="8">등록된 상장 종목이 없습니다.</td>
+                        <td colspan="11">등록된 상장 종목이 없습니다.</td>
                     </tr>
 
                     <tr th:each="stock : ${stocks}"
                         th:with="diff=${stock.currentPrice - stock.basePrice},
-                                 rate=${stock.basePrice != null and stock.basePrice > 0 ? (stock.currentPrice - stock.basePrice) * 100.0 / stock.basePrice : 0.0}"
+                                 rate=${stock.changeRate != null ? stock.changeRate : 0.0}"
                         class="stock-row"
                         th:data-code="${stock.stockCode}"
                         th:data-name="${stock.stockName}"
+                        th:data-rate="${rate}"
+                        th:data-diff="${diff}"
+                        th:data-value="${stock.tradingValue != null ? stock.tradingValue : 0}"
+                        th:data-volume="${stock.accVolume != null ? stock.accVolume : 0}"
+                        th:data-popularity="${stock.popularityScore != null ? stock.popularityScore : 0}"
+                        th:data-above-avg="${stock.aboveMarketAvg != null and stock.aboveMarketAvg ? '1' : '0'}"
                         th:data-url="@{/stocks/{code}(code=${stock.stockCode})}"
                         onclick="goToMonitor(this, event)">
+
+                        <td class="center" onclick="event.stopPropagation()">
+                            <button type="button"
+                                    class="star-btn"
+                                    th:data-code="${stock.stockCode}"
+                                    onclick="toggleFavorite(this)"
+                                    title="관심종목 등록/해제">☆</button>
+                        </td>
+
+                        <td class="center">
+                            <span class="rank-badge">-</span>
+                        </td>
 
                         <td class="left">
                             <div class="stock-cell">
@@ -479,6 +627,13 @@
                             <span th:if="${diff == 0}" class="rate-badge rate-flat">0 (0.00%)</span>
                         </td>
 
+                        <td style="font-weight: 700;"
+                            th:classappend="${stock.tradingValue == null or stock.tradingValue == 0 ? 'muted-dash' : ''}"
+                            th:text="${stock.tradingValue != null and stock.tradingValue > 0 ? #numbers.formatInteger(stock.tradingValue, 1, 'COMMA') + '원' : '-'}">-</td>
+
+                        <td style="font-weight: 600;"
+                            th:text="|${#numbers.formatInteger(stock.accVolume, 1, 'COMMA')}주|">0주</td>
+
                         <td th:text="${#numbers.formatInteger(stock.basePrice, 1, 'COMMA')}">70,000</td>
 
                         <td th:classappend="${stock.openPrice == null ? 'muted-dash' : ''}"
@@ -489,13 +644,10 @@
 
                         <td class="down" th:classappend="${stock.lowPrice == null ? 'muted-dash' : ''}"
                             th:text="${stock.lowPrice != null ? #numbers.formatInteger(stock.lowPrice, 1, 'COMMA') : '-'}">-</td>
-
-                        <td style="font-weight: 600;"
-                            th:text="|${#numbers.formatInteger(stock.accVolume, 1, 'COMMA')}주|">0주</td>
                     </tr>
 
                     <tr id="noFilterMatchRow" class="empty-row" style="display: none;">
-                        <td colspan="8">조건에 일치하는 종목이 없습니다.</td>
+                        <td id="emptyMatchMessage" colspan="11">조건에 일치하는 종목이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -505,28 +657,151 @@
 </div>
 
 <script>
-    // 종목 검색
-    function applyFilters() {
-        const keyword = document.getElementById('stockSearch').value.trim().toLowerCase();
-        const rows = document.querySelectorAll('tr.stock-row');
-        let visibleCount = 0;
+    const FAV_STORAGE_KEY = 'mini_exchange_favorites';
+    let currentSidebarMode = 'ALL'; // 'ALL' | 'FAV'
+    let currentSortMode = 'DEFAULT'; // 'DEFAULT' | 'ABOVE_AVG' | 'POPULAR' | 'VALUE' | 'VOLUME' | 'UP' | 'DOWN'
 
-        rows.forEach(row => {
-            const code = row.dataset.code.toLowerCase();
-            const name = row.dataset.name.toLowerCase();
-            const isVisible = !keyword || name.includes(keyword) || code.includes(keyword);
-
-            row.style.display = isVisible ? '' : 'none';
-            if (isVisible) visibleCount++;
-        });
-
-        const emptyMatchRow = document.getElementById('noFilterMatchRow');
-        if (emptyMatchRow && rows.length > 0) {
-            emptyMatchRow.style.display = visibleCount === 0 ? '' : 'none';
+    function getFavorites() {
+        try {
+            const raw = localStorage.getItem(FAV_STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
         }
     }
 
-    // 행 클릭 이동
+    function saveFavorites(list) {
+        localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function syncFavoriteUI() {
+        const favs = getFavorites();
+        document.querySelectorAll('.star-btn').forEach(btn => {
+            const code = btn.dataset.code;
+            const isFav = favs.includes(code);
+            btn.classList.toggle('active', isFav);
+            btn.textContent = isFav ? '★' : '☆';
+        });
+
+        const badge = document.getElementById('favCountBadge');
+        if (badge) {
+            badge.textContent = favs.length;
+        }
+    }
+
+    function toggleFavorite(btn) {
+        const code = btn.dataset.code;
+        let favs = getFavorites();
+        if (favs.includes(code)) {
+            favs = favs.filter(c => c !== code);
+        } else {
+            favs.push(code);
+        }
+        saveFavorites(favs);
+        syncFavoriteUI();
+        applyFilters();
+    }
+
+    function switchSidebarMode(mode, event) {
+        if (event) event.preventDefault();
+        currentSidebarMode = mode;
+
+        document.getElementById('navAllStocks').classList.toggle('active', mode === 'ALL');
+        document.getElementById('navWatchlist').classList.toggle('active', mode === 'FAV');
+        document.getElementById('pageTitle').textContent = mode === 'FAV' ? '관심종목 시세' : '전체 종목 시세';
+
+        const url = mode === 'FAV' ? '/stocks?tab=fav' : '/stocks';
+        history.replaceState(null, '', url);
+        applyFilters();
+    }
+
+    function setSortMode(mode, btn) {
+        currentSortMode = mode;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const tbody = document.getElementById('stockTableBody');
+        const rows = Array.from(tbody.querySelectorAll('tr.stock-row'));
+        const emptyMatchRow = document.getElementById('noFilterMatchRow');
+        const keyword = document.getElementById('stockSearch').value.trim().toLowerCase();
+        const favs = getFavorites();
+
+        // 1. 정렬
+        rows.sort((a, b) => {
+            const codeA = a.dataset.code;
+            const codeB = b.dataset.code;
+            const valA = Number(a.dataset.value || 0);
+            const valB = Number(b.dataset.value || 0);
+            const volA = Number(a.dataset.volume || 0);
+            const volB = Number(b.dataset.volume || 0);
+            const popA = Number(a.dataset.popularity || 0);
+            const popB = Number(b.dataset.popularity || 0);
+            const rateA = Number(a.dataset.rate || 0);
+            const rateB = Number(b.dataset.rate || 0);
+
+            switch (currentSortMode) {
+                case 'ABOVE_AVG':
+                case 'VALUE':
+                    return (valB - valA) || (volB - volA) || codeA.localeCompare(codeB);
+                case 'POPULAR':
+                    return (popB - popA) || (valB - valA) || codeA.localeCompare(codeB);
+                case 'VOLUME':
+                    return (volB - volA) || (valB - valA) || codeA.localeCompare(codeB);
+                case 'UP':
+                    return (rateB - rateA) || (valB - valA) || codeA.localeCompare(codeB);
+                case 'DOWN':
+                    return (rateA - rateB) || (valB - valA) || codeA.localeCompare(codeB);
+                default:
+                    return codeA.localeCompare(codeB);
+            }
+        });
+
+        rows.forEach(row => tbody.appendChild(row));
+        if (emptyMatchRow) tbody.appendChild(emptyMatchRow);
+
+        // 2. 필터링 & 순위 번호 부여
+        let visibleRank = 0;
+        rows.forEach(row => {
+            const code = row.dataset.code;
+            const name = row.dataset.name.toLowerCase();
+            const aboveAvg = row.dataset.aboveAvg === '1';
+            const diff = Number(row.dataset.diff || 0);
+
+            const matchKeyword = !keyword || name.includes(keyword) || code.toLowerCase().includes(keyword);
+            const matchFav = currentSidebarMode !== 'FAV' || favs.includes(code);
+            const matchMode =
+                (currentSortMode !== 'ABOVE_AVG' || aboveAvg) &&
+                (currentSortMode !== 'UP' || diff > 0) &&
+                (currentSortMode !== 'DOWN' || diff < 0);
+
+            const isVisible = matchKeyword && matchFav && matchMode;
+            row.style.display = isVisible ? '' : 'none';
+
+            const rankBadge = row.querySelector('.rank-badge');
+            if (isVisible) {
+                visibleRank++;
+                if (rankBadge) {
+                    rankBadge.textContent = visibleRank;
+                    rankBadge.classList.toggle('rank-top', visibleRank <= 3);
+                }
+            }
+        });
+
+        if (emptyMatchRow && rows.length > 0) {
+            const msgEl = document.getElementById('emptyMatchMessage');
+            if (msgEl) {
+                msgEl.textContent = currentSidebarMode === 'FAV' && favs.length === 0
+                    ? '등록된 관심종목이 없습니다. 왼쪽 별표(☆)를 눌러 관심종목을 추가해 보세요.'
+                    : '조건에 일치하는 종목이 없습니다.';
+            }
+            emptyMatchRow.style.display = visibleRank === 0 ? '' : 'none';
+        }
+    }
+
     function goToMonitor(row, event) {
         if (event.target.closest('a, button')) return;
         const url = row.dataset.url;
@@ -534,6 +809,16 @@
             location.href = url;
         }
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncFavoriteUI();
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('tab') === 'fav') {
+            switchSidebarMode('FAV');
+        } else {
+            applyFilters();
+        }
+    });
 </script>
 
 </body>
