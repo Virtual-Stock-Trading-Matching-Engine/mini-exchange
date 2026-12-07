@@ -370,9 +370,10 @@
                         th:data-rate="${rate}"
                         th:data-diff="${diff}"
                         th:data-value="${stock.tradingValue != null ? stock.tradingValue : 0}"
-                        th:data-volume="${stock.accVolume != null ? stock.accVolume : 0}"
-                        th:data-popularity="${stock.popularityScore != null ? stock.popularityScore : 0}"
                         th:data-above-avg="${stock.aboveMarketAvg != null and stock.aboveMarketAvg ? '1' : '0'}"
+                        th:data-popularity-rank="${stock.popularityRank}"
+                        th:data-value-rank="${stock.tradingValueRank}"
+                        th:data-volume-rank="${stock.volumeRank}"
                         th:data-url="@{/stocks/{code}(code=${stock.stockCode})}"
                         onclick="goToMonitor(this, event)">
 
@@ -510,6 +511,25 @@
         applyFilters();
     }
 
+    function getSqlRank(row) {
+        let value;
+        switch (currentSortMode) {
+            case 'POPULAR':
+                value = row.dataset.popularityRank;
+                break;
+            case 'ABOVE_AVG':
+            case 'VALUE':
+                value = row.dataset.valueRank;
+                break;
+            case 'VOLUME':
+                value = row.dataset.volumeRank;
+                break;
+            default:
+                return null;
+        }
+        return value ? Number(value) : null;
+    }
+
     function applyFilters() {
         const tbody = document.getElementById('stockTableBody');
         const rows = Array.from(tbody.querySelectorAll('tr.stock-row'));
@@ -523,21 +543,16 @@
             const codeB = b.dataset.code;
             const valA = Number(a.dataset.value || 0);
             const valB = Number(b.dataset.value || 0);
-            const volA = Number(a.dataset.volume || 0);
-            const volB = Number(b.dataset.volume || 0);
-            const popA = Number(a.dataset.popularity || 0);
-            const popB = Number(b.dataset.popularity || 0);
             const rateA = Number(a.dataset.rate || 0);
             const rateB = Number(b.dataset.rate || 0);
+            const rankA = getSqlRank(a);
+            const rankB = getSqlRank(b);
+
+            if (rankA !== null && rankB !== null) {
+                return (rankA - rankB) || codeA.localeCompare(codeB);
+            }
 
             switch (currentSortMode) {
-                case 'ABOVE_AVG':
-                case 'VALUE':
-                    return (valB - valA) || (volB - volA) || codeA.localeCompare(codeB);
-                case 'POPULAR':
-                    return (popB - popA) || (valB - valA) || codeA.localeCompare(codeB);
-                case 'VOLUME':
-                    return (volB - volA) || (valB - valA) || codeA.localeCompare(codeB);
                 case 'UP':
                     return (rateB - rateA) || (valB - valA) || codeA.localeCompare(codeB);
                 case 'DOWN':
@@ -571,9 +586,11 @@
             const rankBadge = row.querySelector('.rank-badge');
             if (isVisible) {
                 visibleRank++;
+                const sqlRank = getSqlRank(row);
+                const rank = sqlRank !== null ? sqlRank : visibleRank;
                 if (rankBadge) {
-                    rankBadge.textContent = visibleRank;
-                    rankBadge.classList.toggle('rank-top', visibleRank <= 3);
+                    rankBadge.textContent = rank;
+                    rankBadge.classList.toggle('rank-top', rank <= 3);
                 }
             }
         });

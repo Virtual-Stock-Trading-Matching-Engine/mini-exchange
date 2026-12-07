@@ -8,7 +8,6 @@ import javax.sql.DataSource;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Optional;
 
 public class JdbcTemplateStockRepository {
     private final JdbcTemplate jdbcTemplate;
@@ -98,12 +97,6 @@ public class JdbcTemplateStockRepository {
     public List<Stock> findAllBasic() {
         String sql = "SELECT * FROM STOCK ORDER BY stock_code";
         return jdbcTemplate.query(sql, (rs, rowNum) -> mapBasic(rs));
-    }
-
-    public Optional<Stock> findByCode(String stockCode) {
-        String sql = STOCK_ANALYTICS_CTE + " WHERE ms.stock_code = ?";
-        List<Stock> result = jdbcTemplate.query(sql, stockRowMapper(), stockCode);
-        return result.stream().findAny();
     }
 
     private Stock mapBasic(ResultSet rs) throws SQLException {
