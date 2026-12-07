@@ -80,7 +80,7 @@ public class AdminUserController {
         }
 
         try {
-            userService.toggleRole(userId);
+            userService.toggleRole(userId, loginUser.getUserId());
             redirectAttributes.addFlashAttribute("message", "계정 권한이 변경되었습니다.");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
@@ -98,7 +98,7 @@ public class AdminUserController {
         }
 
         try {
-            userService.toggleLock(userId);
+            userService.toggleLock(userId, loginUser.getUserId());
             redirectAttributes.addFlashAttribute("message", "계정 상태가 변경되었습니다.");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());

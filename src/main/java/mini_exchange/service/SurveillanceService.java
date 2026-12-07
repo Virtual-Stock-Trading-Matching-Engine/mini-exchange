@@ -1,6 +1,6 @@
 package mini_exchange.service;
 
-import mini_exchange.domain.MarketSnapshot;
+import mini_exchange.domain.Broker;
 import mini_exchange.domain.Order;
 import mini_exchange.domain.Stock;
 import mini_exchange.domain.SurvAlert;
@@ -8,9 +8,8 @@ import mini_exchange.domain.Trade;
 import mini_exchange.repository.JdbcMonitorRepository;
 import mini_exchange.repository.JdbcTemplateStockRepository;
 import mini_exchange.repository.JdbcTemplateSurvAlertRepository;
-import org.springframework.jdbc.core.JdbcTemplate;
+import mini_exchange.repository.JpaBrokerRepository;
 
-import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,22 +22,22 @@ public class SurveillanceService {
     private final JdbcTemplateSurvAlertRepository survAlertRepository;
     private final JdbcTemplateStockRepository stockRepository;
     private final JdbcMonitorRepository monitorRepository;
-    private final JdbcTemplate jdbcTemplate;
+    private final JpaBrokerRepository brokerRepository;
 
     private static final DateTimeFormatter DT_INPUT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
     public SurveillanceService(JdbcTemplateSurvAlertRepository survAlertRepository,
                                JdbcTemplateStockRepository stockRepository,
                                JdbcMonitorRepository monitorRepository,
-                               JdbcTemplate jdbcTemplate) {
+                               JpaBrokerRepository brokerRepository) {
         this.survAlertRepository = survAlertRepository;
         this.stockRepository = stockRepository;
         this.monitorRepository = monitorRepository;
-        this.jdbcTemplate = jdbcTemplate;
+        this.brokerRepository = brokerRepository;
     }
 
     public List<Stock> findAllStocks() {
-        return stockRepository.findAll();
+        return stockRepository.findAllBasic();
     }
 
     public Map<String, String> getStockNameMap(List<Stock> stocks) {
@@ -51,127 +50,88 @@ public class SurveillanceService {
 
     public Map<String, String> getBrokerNameMap() {
         Map<String, String> map = new LinkedHashMap<>();
-        try {
-            jdbcTemplate.query("SELECT broker_code, broker_name FROM BROKER ORDER BY broker_code", rs -> {
-                map.put(rs.getString("broker_code"), rs.getString("broker_name"));
-            });
-        } catch (Exception ignored) {
+        for (Broker b : brokerRepository.findAll()) {
+            map.put(b.getBrokerCode(), b.getBrokerName());
         }
         return map;
     }
 
-    public List<SurvAlert> searchAlerts(String fromStr, String toStr, String stockCode,
-                                        String alertType, String brokerCode, String accountNo) {
+    public SurvAlert.Search makeSearch(String fromStr, String toStr, String stockCode,
+                                       String alertType, String brokerCode, String accountNo) {
+        SurvAlert.Search search = new SurvAlert.Search();
         LocalDateTime fromDt = parseDateTime(fromStr);
         LocalDateTime toDt = parseDateTime(toStr);
-
-        Date fromDay = (fromDt != null) ? Date.valueOf(fromDt.toLocalDate()) : null;
-        Date toDay = (toDt != null) ? Date.valueOf(toDt.toLocalDate()) : null;
-
-        String cleanStock = isBlank(stockCode) ? null : stockCode.trim();
-        String cleanType = isBlank(alertType) ? null : alertType.trim();
-        String cleanBroker = isBlank(brokerCode) ? null : brokerCode.trim();
-        String cleanAccount = isBlank(accountNo) ? null : accountNo.trim();
-
-        List<SurvAlert> list = survAlertRepository.search(fromDay, toDay, cleanStock, cleanType, cleanBroker, cleanAccount);
-
-        Timestamp fromTs = (fromDt != null) ? Timestamp.valueOf(fromDt) : null;
-        Timestamp toTs = (toDt != null) ? Timestamp.valueOf(toDt) : null;
-
-        return list.stream()
-                .filter(a -> fromTs == null || (a.getDetectedAt() != null && !a.getDetectedAt().before(fromTs)))
-                .filter(a -> toTs == null || (a.getDetectedAt() != null && !a.getDetectedAt().after(toTs)))
-                .collect(Collectors.toList());
+        if (fromDt != null) {
+            search.setFrom(Timestamp.valueOf(fromDt));
+        }
+        if (toDt != null) {
+            search.setTo(Timestamp.valueOf(toDt.plusMinutes(1)));
+        }
+        search.setStockCode(isBlank(stockCode) ? null : stockCode.trim());
+        search.setAlertType(isBlank(alertType) ? null : alertType.trim());
+        search.setBrokerCode(isBlank(brokerCode) ? null : brokerCode.trim());
+        search.setAccountNo(isBlank(accountNo) ? null : accountNo.trim());
+        return search;
     }
 
-    public Map<String, Long> countByAlertType(List<SurvAlert> alerts) {
+    public List<SurvAlert> searchAlerts(SurvAlert.Search search) {
+        return survAlertRepository.search(search);
+    }
+
+    public Map<String, Long> countByAlertType(SurvAlert.Search search) {
         Map<String, Long> map = new LinkedHashMap<>();
-        map.put("PRICE_JUMP", alerts.stream().filter(a -> "PRICE_JUMP".equals(a.getAlertType())).count());
-        map.put("WASH_TRADE", alerts.stream().filter(a -> "WASH_TRADE".equals(a.getAlertType())).count());
-        map.put("SPOOFING", alerts.stream().filter(a -> "SPOOFING".equals(a.getAlertType())).count());
+        map.put("PRICE_JUMP", 0L);
+        map.put("WASH_TRADE", 0L);
+        map.put("SPOOFING", 0L);
+        for (SurvAlert.Count c : survAlertRepository.countByType(search)) {
+            map.put(c.getAlertType(), (long) c.getAlertCnt());
+        }
         return map;
     }
 
-    public List<StatItem> countByStock(List<SurvAlert> alerts, Map<String, String> stockNameMap) {
-        Map<String, Long> grouped = alerts.stream()
-                .filter(a -> a.getStockCode() != null)
-                .collect(Collectors.groupingBy(
-                        a -> stockNameMap.getOrDefault(a.getStockCode(), a.getStockCode()),
-                        Collectors.counting()
-                ));
-        return grouped.entrySet().stream()
-                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
-                .map(e -> new StatItem(e.getKey(), e.getValue()))
-                .collect(Collectors.toList());
+    public List<StatItem> countByStock(SurvAlert.Search search, Map<String, String> stockNameMap) {
+        List<StatItem> list = new ArrayList<>();
+        for (SurvAlert.Count c : survAlertRepository.countByStock(search)) {
+            String name = stockNameMap.getOrDefault(c.getStockCode(), c.getStockCode());
+            list.add(new StatItem(name, c.getAlertCnt()));
+        }
+        return list;
     }
 
-    public List<StatItem> countByBroker(List<SurvAlert> alerts, Map<String, String> brokerNameMap) {
-        Map<String, Long> grouped = alerts.stream()
-                .filter(a -> a.getBrokerCode() != null)
-                .collect(Collectors.groupingBy(
-                        a -> brokerNameMap.getOrDefault(a.getBrokerCode(), a.getBrokerCode()),
-                        Collectors.counting()
-                ));
-        return grouped.entrySet().stream()
-                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
-                .map(e -> new StatItem(e.getKey(), e.getValue()))
-                .collect(Collectors.toList());
+    public List<StatItem> countByBroker(SurvAlert.Search search, Map<String, String> brokerNameMap) {
+        List<StatItem> list = new ArrayList<>();
+        for (SurvAlert.Count c : survAlertRepository.countByBroker(search)) {
+            String name = brokerNameMap.getOrDefault(c.getBrokerCode(), c.getBrokerCode());
+            list.add(new StatItem(name, c.getAlertCnt()));
+        }
+        return list;
     }
 
     public List<Stock> findWarningStocks(List<Stock> stocks) {
         return stocks.stream()
-                .filter(s -> s.getWarningLevel() != null && !"NORMAL".equalsIgnoreCase(s.getWarningLevel()))
+                .filter(s -> s.getWarningLevel() != null && !"NONE".equalsIgnoreCase(s.getWarningLevel()))
                 .collect(Collectors.toList());
     }
 
     public Map<Integer, EvidenceDetail> buildEvidenceMap(List<SurvAlert> alerts) {
         Map<Integer, EvidenceDetail> result = new HashMap<>();
         for (SurvAlert alert : alerts) {
-            Order refOrder = findOrder(alert.getStockCode(), alert.getRefOrderSeq());
+            Order refOrder = monitorRepository.findOrder(alert.getStockCode(), alert.getRefOrderSeq());
 
             Trade refTrade = null;
             Order buyOrder = null;
             Order sellOrder = null;
 
-            if (alert.getRefTradeId() != null && alert.getStockCode() != null) {
-                MarketSnapshot snapshot = monitorRepository.findSnapshot(alert.getStockCode(), 200);
-                if (snapshot != null && snapshot.getRecentTrades() != null) {
-                    refTrade = snapshot.getRecentTrades().stream()
-                            .filter(t -> Objects.equals(t.getTradeId(), alert.getRefTradeId()))
-                            .findFirst()
-                            .orElse(null);
-                }
+            if (alert.getRefTradeId() != null) {
+                refTrade = monitorRepository.findTrade(alert.getStockCode(), alert.getRefTradeId());
                 if (refTrade != null) {
-                    buyOrder = findOrder(alert.getStockCode(), refTrade.getBuyOrderSeq());
-                    sellOrder = findOrder(alert.getStockCode(), refTrade.getSellOrderSeq());
+                    buyOrder = monitorRepository.findOrder(alert.getStockCode(), refTrade.getBuyOrderSeq());
+                    sellOrder = monitorRepository.findOrder(alert.getStockCode(), refTrade.getSellOrderSeq());
                 }
             }
             result.put(alert.getAlertId(), new EvidenceDetail(refOrder, refTrade, buyOrder, sellOrder));
         }
         return result;
-    }
-
-    private Order findOrder(String stockCode, Integer orderSeq) {
-        if (stockCode == null || orderSeq == null) return null;
-        String sql = "SELECT * FROM ORDERS WHERE stock_code = ? AND order_seq = ?";
-        List<Order> list = jdbcTemplate.query(sql, (rs, rowNum) -> {
-            Order o = new Order();
-            o.setStockCode(rs.getString("stock_code"));
-            o.setOrderSeq(rs.getInt("order_seq"));
-            o.setBrokerCode(rs.getString("broker_code"));
-            o.setAccountNo(rs.getString("account_no"));
-            o.setSide(rs.getString("side"));
-            o.setOrderType(rs.getString("order_type"));
-            int p = rs.getInt("price");
-            o.setPrice(rs.wasNull() ? null : p);
-            o.setQty(rs.getInt("qty"));
-            o.setRemainQty(rs.getInt("remain_qty"));
-            o.setStatus(rs.getString("status"));
-            o.setCreatedAt(rs.getTimestamp("created_at"));
-            o.setCanceledAt(rs.getTimestamp("canceled_at"));
-            return o;
-        }, stockCode, orderSeq);
-        return list.isEmpty() ? null : list.get(0);
     }
 
     private LocalDateTime parseDateTime(String raw) {

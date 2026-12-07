@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>가상 주식 - 시장감시 대시보드</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
     <style>
         :root {
             --bg-body: #ffffff;
@@ -38,114 +39,6 @@
             padding: 0;
             -webkit-font-smoothing: antialiased;
             font-variant-numeric: tabular-nums;
-        }
-
-        .layout { display: flex; min-height: 100vh; }
-
-        /* 왼쪽 사이드바 */
-        .sidebar {
-            width: 220px;
-            background-color: var(--bg-surface);
-            border-right: 1px solid var(--line-mid);
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-        }
-        .sidebar-brand {
-            padding: 24px 20px;
-            background-color: var(--bg-brand);
-            border-bottom: 1px solid var(--line-mid);
-            cursor: pointer;
-        }
-        .sidebar-brand h1 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            color: var(--text-primary);
-        }
-        .sidebar-brand span {
-            display: inline-block;
-            margin-top: 6px;
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--accent);
-            background-color: var(--accent-soft);
-            padding: 2px 7px;
-            border-radius: 3px;
-        }
-        .sidebar-nav {
-            padding: 16px 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 11px 14px;
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            text-decoration: none;
-            border-left: 3px solid transparent;
-        }
-        .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
-        .nav-item.active {
-            color: var(--accent);
-            background-color: var(--accent-soft);
-            border-left-color: var(--accent);
-            font-weight: 700;
-        }
-
-        /* 메인 영역 */
-        .main-wrapper {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-        }
-        .top-bar {
-            padding: 18px 36px;
-            border-bottom: 1px solid var(--line-mid);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            background-color: var(--bg-body);
-        }
-        .page-title {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: -0.4px;
-            color: var(--text-primary);
-        }
-        .user-session-area {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-        .user-session-name { font-weight: 700; color: var(--text-primary); }
-        .btn-logout {
-            padding: 6px 12px;
-            border: 1px solid var(--line-mid);
-            background-color: var(--bg-surface);
-            color: var(--color-up);
-            font-size: 12px;
-            font-weight: 700;
-            text-decoration: none;
-            border-radius: 3px;
-        }
-        .btn-logout:hover { background-color: var(--color-up-soft); border-color: var(--color-up); }
-
-        .content {
-            flex: 1;
-            padding: 26px 36px 60px;
-            background-color: var(--bg-content);
         }
 
         .sub-header {
@@ -376,32 +269,14 @@
 <body>
 
 <div class="layout">
-    <!-- 왼쪽 사이드바 (list.html과 동일) -->
-    <aside class="sidebar">
-        <div class="sidebar-brand" onclick="location.href='/'">
-            <h1>가상 주식</h1>
-            <span>KRX 모의거래소</span>
-        </div>
-        <nav class="sidebar-nav">
-            <a href="/stocks" class="nav-item">전체 종목</a>
-            <th:block th:if="${session.loginUser != null and session.loginUser.role == 'ADMIN'}">
-                <a href="/surveillance" class="nav-item active">시장감시</a>
-                <a href="/admin/users" class="nav-item">계정 관리</a>
-            </th:block>
-        </nav>
-    </aside>
+    <!-- 왼쪽 사이드바 -->
+    <aside th:replace="~{fragments/layout :: sidebar('surveillance')}"></aside>
 
     <!-- 메인 -->
     <div class="main-wrapper">
         <header class="top-bar">
             <h2 class="page-title">시장감시 대시보드</h2>
-            <div th:if="${session.loginUser != null}" class="user-session-area">
-                <span>
-                    <span class="user-session-name" th:text="${session.loginUser.name}">관리자</span>
-                    <span th:text="|(${session.loginUser.role})|">(ADMIN)</span>
-                </span>
-                <a href="/logout" class="btn-logout">로그아웃</a>
-            </div>
+            <div th:replace="~{fragments/layout :: userArea}"></div>
         </header>
 
         <main class="content">
@@ -490,24 +365,24 @@
                     <div class="bar-row" th:each="entry : ${stockCounts}">
                         <span class="bar-name" th:text="${entry.name}">종목명</span>
                         <div class="bar-track">
-                            <div class="bar-fill" th:style="'width:' + (${maxStockCount > 0 ? entry.value * 100 / maxStockCount : 0}) + '%'"></div>
+                            <div class="bar-fill" th:style="'width:' + (${maxStockCount > 0 ? entry.count * 100 / maxStockCount : 0}) + '%'"></div>
                         </div>
-                        <span class="bar-count" th:text="${entry.value}">0</span>
+                        <span class="bar-count" th:text="${entry.count}">0</span>
                     </div>
                 </div>
 
                 <div class="card">
                     <div class="card-header">
                         <span class="card-title">회원사별 경보 건수</span>
-                        <span class="card-sub">BROKER alert_count</span>
+                        <span class="card-sub" th:text="'상위 ' + ${brokerCounts != null ? #lists.size(brokerCounts) : 0} + '회원사'">상위 0회원사</span>
                     </div>
                     <div th:if="${#lists.isEmpty(brokerCounts)}" class="empty-msg">집계된 데이터가 없습니다.</div>
                     <div class="bar-row" th:each="entry : ${brokerCounts}">
                         <span class="bar-name" th:text="${entry.name}">회원사</span>
                         <div class="bar-track">
-                            <div class="bar-fill purple" th:style="'width:' + (${maxBrokerCount > 0 ? entry.value * 100 / maxBrokerCount : 0}) + '%'"></div>
+                            <div class="bar-fill purple" th:style="'width:' + (${maxBrokerCount > 0 ? entry.count * 100 / maxBrokerCount : 0}) + '%'"></div>
                         </div>
-                        <span class="bar-count" th:text="${entry.value}">0</span>
+                        <span class="bar-count" th:text="${entry.count}">0</span>
                     </div>
                 </div>
 
@@ -567,7 +442,7 @@
                         <tr class="alert-row" th:onclick="'toggleEvidence(' + ${a.alertId} + ', this)'">
                             <td class="arrow-cell">▸</td>
                             <td th:text="${a.alertId}">1</td>
-                            <td th:text="${a.detectedAt != null ? #dates.format(a.detectedAt, 'HH:mm:ss') : '-'}">14:31:52</td>
+                            <td th:text="${a.detectedAt != null ? #dates.format(a.detectedAt, 'MM-dd HH:mm:ss') : '-'}">14:31:52</td>
                             <td>
                                 <span class="type-badge"
                                       th:classappend="'type-' + ${a.alertType}"
@@ -606,7 +481,11 @@
                                     <!-- 근거 체결 카드 -->
                                     <div class="ev-card">
                                         <div class="ev-title" th:text="${a.refTradeId != null ? '근거 체결 · 체결 번호 ' + a.refTradeId : '근거 체결'}">근거 체결</div>
-                                        <div th:if="${ev == null or ev.refTrade == null}" class="ev-key">체결 없이 주문 단계에서 탐지된 경보입니다.</div>
+                                        <th:block th:if="${ev == null or ev.refTrade == null}">
+                                            <div th:if="${a.alertType == 'SPOOFING'}" class="ev-key">체결 없이 주문 단계에서 탐지된 경보입니다.</div>
+                                            <div th:if="${a.alertType == 'PRICE_JUMP'}" class="ev-key">시세 급변 경보는 근거 체결 없이 근거 주문만 기록됩니다.</div>
+                                            <div th:if="${a.alertType == 'WASH_TRADE'}" class="ev-key">근거 체결 내역을 찾을 수 없습니다.</div>
+                                        </th:block>
                                         <div th:if="${ev != null and ev.refTrade != null}">
                                             <div class="ev-grid">
                                                 <span class="ev-key">체결가 / 수량</span>

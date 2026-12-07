@@ -1,9 +1,22 @@
 package mini_exchange.domain;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "BROKER")
 public class Broker {
+
+    @Id
+    @Column(name = "broker_code")
     private String brokerCode;
+
+    @Column(name = "broker_name", nullable = false)
     private String brokerName;
+
+    @Column(nullable = false)
     private String status;
+
+    @Column(name = "alert_count", nullable = false)
     private Integer alertCount;
 
     public String getBrokerCode() {

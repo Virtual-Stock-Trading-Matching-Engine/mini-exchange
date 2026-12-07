@@ -1,5 +1,6 @@
 package mini_exchange.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import mini_exchange.domain.User;
 import mini_exchange.service.UserService;
@@ -29,10 +30,12 @@ public class AuthController {
     @PostMapping("/login")
     public String login(@RequestParam String loginId,
                         @RequestParam String password,
+                        HttpServletRequest request,
                         HttpSession session,
                         RedirectAttributes redirectAttributes) {
         try {
             User loginUser = userService.login(loginId, password);
+            request.changeSessionId();
             session.setAttribute("loginUser", loginUser);
 
             if ("ADMIN".equals(loginUser.getRole())) {

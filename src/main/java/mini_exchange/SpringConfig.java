@@ -5,9 +5,9 @@ import mini_exchange.repository.*;
 import mini_exchange.service.MarketService;
 import mini_exchange.service.SurveillanceService;
 import mini_exchange.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
 
@@ -17,19 +17,17 @@ public class SpringConfig {
     private final DataSource dataSource;
     private final EntityManager em;
 
+    @Autowired
     public SpringConfig(DataSource dataSource, EntityManager em) {
         this.dataSource = dataSource;
         this.em = em;
     }
 
     @Bean
-    public JdbcTemplate jdbcTemplate() {
-        return new JdbcTemplate(dataSource);
-    }
-
-    @Bean
     public UserRepository userRepository() {
         return new JdbcTemplateUserRepository(dataSource);
+//        return new JdbcUserRepository(dataSource);
+//        return new JpaUserRepository(em);
     }
 
     @Bean
@@ -53,6 +51,11 @@ public class SpringConfig {
     }
 
     @Bean
+    public JpaBrokerRepository brokerRepository() {
+        return new JpaBrokerRepository(em);
+    }
+
+    @Bean
     public JdbcTemplateSurvAlertRepository survAlertRepository() {
         return new JdbcTemplateSurvAlertRepository(dataSource);
     }
@@ -68,7 +71,7 @@ public class SpringConfig {
                 survAlertRepository(),
                 stockRepository(),
                 monitorRepository(),
-                jdbcTemplate()
+                brokerRepository()
         );
     }
 }

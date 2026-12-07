@@ -11,7 +11,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -43,15 +45,20 @@ public class SurveillanceController {
             return "redirect:/stocks";
         }
 
+        if (from == null && to == null) {
+            from = LocalDate.now().atStartOfDay().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));
+        }
+
         List<Stock> allStocks = surveillanceService.findAllStocks();
         Map<String, String> stockNameMap = surveillanceService.getStockNameMap(allStocks);
         Map<String, String> brokerNameMap = surveillanceService.getBrokerNameMap();
 
-        List<SurvAlert> alerts = surveillanceService.searchAlerts(from, to, stockCode, alertType, brokerCode, accountNo);
+        SurvAlert.Search search = surveillanceService.makeSearch(from, to, stockCode, alertType, brokerCode, accountNo);
+        List<SurvAlert> alerts = surveillanceService.searchAlerts(search);
 
-        Map<String, Long> typeCounts = surveillanceService.countByAlertType(alerts);
-        List<StatItem> stockCounts = surveillanceService.countByStock(alerts, stockNameMap);
-        List<StatItem> brokerCounts = surveillanceService.countByBroker(alerts, brokerNameMap);
+        Map<String, Long> typeCounts = surveillanceService.countByAlertType(search);
+        List<StatItem> stockCounts = surveillanceService.countByStock(search, stockNameMap);
+        List<StatItem> brokerCounts = surveillanceService.countByBroker(search, brokerNameMap);
         List<Stock> warningStocks = surveillanceService.findWarningStocks(allStocks);
         long haltedCount = warningStocks.stream()
                 .filter(s -> "HALTED".equalsIgnoreCase(s.getTradeStatus()))

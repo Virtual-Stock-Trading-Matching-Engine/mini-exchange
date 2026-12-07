@@ -1,0 +1,42 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<body>
+
+<aside th:fragment="sidebar(menu)" class="sidebar">
+    <div class="sidebar-brand" onclick="location.href='/stocks'">
+        <h1>가상 주식</h1>
+        <span>KRX 모의거래소</span>
+    </div>
+    <nav class="sidebar-nav">
+        <a th:if="${menu == 'stocks'}" href="/stocks" id="navAllStocks" class="nav-item active" onclick="switchSidebarMode('ALL', event)">
+            <span>전체 종목</span>
+        </a>
+        <a th:unless="${menu == 'stocks'}" href="/stocks" class="nav-item"
+           th:classappend="${menu == 'monitor'} ? 'active'">
+            <span>전체 종목</span>
+        </a>
+        <th:block th:if="${session.loginUser != null and session.loginUser.role == 'ADMIN'}">
+            <div class="sidebar-divider"></div>
+            <a href="/surveillance" class="nav-item" th:classappend="${menu == 'surveillance'} ? 'active'"><span>시장감시</span></a>
+            <a href="/admin/users" class="nav-item" th:classappend="${menu == 'users'} ? 'active'"><span>계정 관리</span></a>
+        </th:block>
+        <a th:if="${menu == 'stocks'}" href="/stocks?tab=fav" id="navWatchlist" class="nav-item nav-watchlist" onclick="switchSidebarMode('FAV', event)">
+            <span>관심종목</span>
+            <span id="favCountBadge" class="nav-badge">0</span>
+        </a>
+        <a th:unless="${menu == 'stocks'}" href="/stocks?tab=fav" class="nav-item nav-watchlist">
+            <span>관심종목</span>
+        </a>
+    </nav>
+</aside>
+
+<div th:fragment="userArea" th:if="${session.loginUser != null}" class="user-session-area">
+    <span>
+        <span class="user-session-name" th:text="${session.loginUser.name}">사용자</span>
+        <span th:text="|(${session.loginUser.role})|">(USER)</span>
+    </span>
+    <a href="/logout" class="btn-logout">로그아웃</a>
+</div>
+
+</body>
+</html>

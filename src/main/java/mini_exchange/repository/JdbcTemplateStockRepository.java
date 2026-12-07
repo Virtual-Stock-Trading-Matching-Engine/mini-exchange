@@ -20,6 +20,7 @@ public class JdbcTemplateStockRepository {
                        NVL(SUM(CAST(price AS NUMBER(19)) * qty), 0) AS trading_value,
                        NVL(ROUND(AVG(price), 2), 0) AS avg_trade_price
                 FROM TRADE
+                WHERE traded_at >= TRUNC(SYSDATE)
                 GROUP BY stock_code
             ),
             book_agg AS (
@@ -94,30 +95,40 @@ public class JdbcTemplateStockRepository {
         return jdbcTemplate.query(sql, stockRowMapper());
     }
 
+    public List<Stock> findAllBasic() {
+        String sql = "SELECT * FROM STOCK ORDER BY stock_code";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> mapBasic(rs));
+    }
+
     public Optional<Stock> findByCode(String stockCode) {
         String sql = STOCK_ANALYTICS_CTE + " WHERE ms.stock_code = ?";
         List<Stock> result = jdbcTemplate.query(sql, stockRowMapper(), stockCode);
         return result.stream().findAny();
     }
 
+    private Stock mapBasic(ResultSet rs) throws SQLException {
+        Stock stock = new Stock();
+        stock.setStockCode(rs.getString("stock_code"));
+        stock.setStockName(rs.getString("stock_name"));
+        stock.setBasePrice(rs.getInt("base_price"));
+        stock.setUpperLimit(rs.getInt("upper_limit"));
+        stock.setLowerLimit(rs.getInt("lower_limit"));
+        stock.setCurrentPrice(rs.getInt("current_price"));
+        stock.setOpenPrice(getInteger(rs, "open_price"));
+        stock.setHighPrice(getInteger(rs, "high_price"));
+        stock.setLowPrice(getInteger(rs, "low_price"));
+        stock.setAccVolume(rs.getInt("acc_volume"));
+        stock.setTotalBidQty(rs.getInt("total_bid_qty"));
+        stock.setTotalAskQty(rs.getInt("total_ask_qty"));
+        stock.setRefPrice(getInteger(rs, "ref_price"));
+        stock.setTradeStatus(rs.getString("trade_status"));
+        stock.setWarningLevel(rs.getString("warning_level"));
+        return stock;
+    }
+
     private RowMapper<Stock> stockRowMapper() {
         return (rs, rowNum) -> {
-            Stock stock = new Stock();
-            stock.setStockCode(rs.getString("stock_code"));
-            stock.setStockName(rs.getString("stock_name"));
-            stock.setBasePrice(rs.getInt("base_price"));
-            stock.setUpperLimit(rs.getInt("upper_limit"));
-            stock.setLowerLimit(rs.getInt("lower_limit"));
-            stock.setCurrentPrice(rs.getInt("current_price"));
-            stock.setOpenPrice(getInteger(rs, "open_price"));
-            stock.setHighPrice(getInteger(rs, "high_price"));
-            stock.setLowPrice(getInteger(rs, "low_price"));
-            stock.setAccVolume(rs.getInt("acc_volume"));
-            stock.setTotalBidQty(rs.getInt("total_bid_qty"));
-            stock.setTotalAskQty(rs.getInt("total_ask_qty"));
-            stock.setRefPrice(getInteger(rs, "ref_price"));
-            stock.setTradeStatus(rs.getString("trade_status"));
-            stock.setWarningLevel(rs.getString("warning_level"));
+            Stock stock = mapBasic(rs);
 
             stock.setTradeCount(rs.getInt("trade_cnt"));
             stock.setTradingValue(rs.getLong("trading_value"));

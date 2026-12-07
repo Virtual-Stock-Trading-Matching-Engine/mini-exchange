@@ -5,81 +5,96 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 import javax.sql.DataSource;
-import java.sql.Date;
 import java.util.ArrayList;
 import java.util.List;
 
 public class JdbcTemplateSurvAlertRepository {
     private final JdbcTemplate jdbcTemplate;
 
+    private static final String FROM_ALERT =
+            " from SURV_ALERT a " +
+            "join ORDERS o on o.stock_code = a.stock_code and o.order_seq = a.ref_order_seq";
+
     public JdbcTemplateSurvAlertRepository(DataSource dataSource) {
         jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
-    public List<SurvAlert> search(Date fromDay, Date toDay, String stockCode, String alertType,
-                                  String brokerCode, String accountNo) {
-        StringBuilder sql = new StringBuilder(
-                "select a.*, o.broker_code, o.account_no " +
-                "from SURV_ALERT a " +
-                "join ORDERS o on o.stock_code = a.stock_code and o.order_seq = a.ref_order_seq " +
-                "where 1 = 1");
+    public List<SurvAlert> search(SurvAlert.Search search) {
         List<Object> params = new ArrayList<>();
-        if (fromDay != null) {
-            sql.append(" and a.detected_at >= ?");
-            params.add(fromDay);
-        }
-        if (toDay != null) {
-            sql.append(" and a.detected_at < ? + 1");
-            params.add(toDay);
-        }
-        if (hasText(stockCode)) {
-            sql.append(" and a.stock_code = ?");
-            params.add(stockCode);
-        }
-        if (hasText(alertType)) {
-            sql.append(" and a.alert_type = ?");
-            params.add(alertType);
-        }
-        if (hasText(brokerCode)) {
-            sql.append(" and o.broker_code = ?");
-            params.add(brokerCode);
-        }
-        if (hasText(accountNo)) {
-            sql.append(" and o.account_no = ?");
-            params.add(accountNo);
-        }
-        sql.append(" order by a.alert_id desc");
-        return jdbcTemplate.query(sql.toString(), survAlertRowMapper(), params.toArray());
+        String sql = "select a.*, o.broker_code, o.account_no" + FROM_ALERT +
+                where(search, params) +
+                " order by a.alert_id desc";
+        return jdbcTemplate.query(sql, survAlertRowMapper(), params.toArray());
     }
 
-    public List<SurvAlert.Count> countByStockAndType(Date day) {
-        String sql = "select stock_code, alert_type, count(*) as alert_cnt " +
-                "from SURV_ALERT " +
-                "where detected_at >= ? and detected_at < ? + 1 " +
-                "group by stock_code, alert_type " +
-                "order by stock_code, alert_type";
+    public List<SurvAlert.Count> countByType(SurvAlert.Search search) {
+        List<Object> params = new ArrayList<>();
+        String sql = "select a.alert_type, count(*) as alert_cnt" + FROM_ALERT +
+                where(search, params) +
+                " group by a.alert_type";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             SurvAlert.Count count = new SurvAlert.Count();
-            count.setStockCode(rs.getString("stock_code"));
             count.setAlertType(rs.getString("alert_type"));
             count.setAlertCnt(rs.getInt("alert_cnt"));
             return count;
-        }, day, day);
+        }, params.toArray());
     }
 
-    public List<SurvAlert.Count> countByBroker(Date day) {
-        String sql = "select o.broker_code, count(*) as alert_cnt " +
-                "from SURV_ALERT a " +
-                "join ORDERS o on o.stock_code = a.stock_code and o.order_seq = a.ref_order_seq " +
-                "where a.detected_at >= ? and a.detected_at < ? + 1 " +
-                "group by o.broker_code " +
-                "order by o.broker_code";
+    public List<SurvAlert.Count> countByStock(SurvAlert.Search search) {
+        List<Object> params = new ArrayList<>();
+        String sql = "select a.stock_code, count(*) as alert_cnt" + FROM_ALERT +
+                where(search, params) +
+                " group by a.stock_code" +
+                " order by alert_cnt desc, a.stock_code";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            SurvAlert.Count count = new SurvAlert.Count();
+            count.setStockCode(rs.getString("stock_code"));
+            count.setAlertCnt(rs.getInt("alert_cnt"));
+            return count;
+        }, params.toArray());
+    }
+
+    public List<SurvAlert.Count> countByBroker(SurvAlert.Search search) {
+        List<Object> params = new ArrayList<>();
+        String sql = "select o.broker_code, count(*) as alert_cnt" + FROM_ALERT +
+                where(search, params) +
+                " group by o.broker_code" +
+                " order by alert_cnt desc, o.broker_code";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             SurvAlert.Count count = new SurvAlert.Count();
             count.setBrokerCode(rs.getString("broker_code"));
             count.setAlertCnt(rs.getInt("alert_cnt"));
             return count;
-        }, day, day);
+        }, params.toArray());
+    }
+
+    private String where(SurvAlert.Search search, List<Object> params) {
+        StringBuilder sql = new StringBuilder(" where 1 = 1");
+        if (search.getFrom() != null) {
+            sql.append(" and a.detected_at >= ?");
+            params.add(search.getFrom());
+        }
+        if (search.getTo() != null) {
+            sql.append(" and a.detected_at < ?");
+            params.add(search.getTo());
+        }
+        if (hasText(search.getStockCode())) {
+            sql.append(" and a.stock_code = ?");
+            params.add(search.getStockCode());
+        }
+        if (hasText(search.getAlertType())) {
+            sql.append(" and a.alert_type = ?");
+            params.add(search.getAlertType());
+        }
+        if (hasText(search.getBrokerCode())) {
+            sql.append(" and o.broker_code = ?");
+            params.add(search.getBrokerCode());
+        }
+        if (hasText(search.getAccountNo())) {
+            sql.append(" and o.account_no = ?");
+            params.add(search.getAccountNo());
+        }
+        return sql.toString();
     }
 
     private boolean hasText(String value) {

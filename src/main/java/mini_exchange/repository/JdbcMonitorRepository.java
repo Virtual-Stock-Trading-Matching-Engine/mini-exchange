@@ -122,20 +122,83 @@ public class JdbcMonitorRepository {
             rs = pstmt.executeQuery();
             List<Trade> trades = new ArrayList<>();
             while (rs.next()) {
-                Trade trade = new Trade();
-                trade.setTradeId(rs.getInt("trade_id"));
-                trade.setStockCode(rs.getString("stock_code"));
-                trade.setBuyOrderSeq(rs.getInt("buy_order_seq"));
-                trade.setSellOrderSeq(rs.getInt("sell_order_seq"));
-                trade.setPrice(rs.getInt("price"));
-                trade.setQty(rs.getInt("qty"));
-                trade.setTradedAt(rs.getTimestamp("traded_at"));
-                trades.add(trade);
+                trades.add(mapTrade(rs));
             }
             return trades;
         } finally {
             close(pstmt, rs);
         }
+    }
+
+    public Order findOrder(String stockCode, Integer orderSeq) {
+        String sql = "select * from ORDERS where stock_code = ? and order_seq = ?";
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            conn = dataSource.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, stockCode);
+            pstmt.setInt(2, orderSeq);
+            rs = pstmt.executeQuery();
+            if (!rs.next()) {
+                return null;
+            }
+            Order order = new Order();
+            order.setStockCode(rs.getString("stock_code"));
+            order.setOrderSeq(rs.getInt("order_seq"));
+            order.setBrokerCode(rs.getString("broker_code"));
+            order.setAccountNo(rs.getString("account_no"));
+            order.setSide(rs.getString("side"));
+            order.setOrderType(rs.getString("order_type"));
+            order.setPrice(getInteger(rs, "price"));
+            order.setQty(rs.getInt("qty"));
+            order.setRemainQty(rs.getInt("remain_qty"));
+            order.setStatus(rs.getString("status"));
+            order.setCreatedAt(rs.getTimestamp("created_at"));
+            order.setCanceledAt(rs.getTimestamp("canceled_at"));
+            return order;
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            close(pstmt, rs);
+            close(conn);
+        }
+    }
+
+    public Trade findTrade(String stockCode, Integer tradeId) {
+        String sql = "select * from TRADE where stock_code = ? and trade_id = ?";
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            conn = dataSource.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, stockCode);
+            pstmt.setInt(2, tradeId);
+            rs = pstmt.executeQuery();
+            if (!rs.next()) {
+                return null;
+            }
+            return mapTrade(rs);
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            close(pstmt, rs);
+            close(conn);
+        }
+    }
+
+    private Trade mapTrade(ResultSet rs) throws SQLException {
+        Trade trade = new Trade();
+        trade.setTradeId(rs.getInt("trade_id"));
+        trade.setStockCode(rs.getString("stock_code"));
+        trade.setBuyOrderSeq(rs.getInt("buy_order_seq"));
+        trade.setSellOrderSeq(rs.getInt("sell_order_seq"));
+        trade.setPrice(rs.getInt("price"));
+        trade.setQty(rs.getInt("qty"));
+        trade.setTradedAt(rs.getTimestamp("traded_at"));
+        return trade;
     }
 
     private Integer getInteger(ResultSet rs, String column) throws SQLException {
@@ -154,6 +217,16 @@ public class JdbcMonitorRepository {
         try {
             if (pstmt != null) {
                 pstmt.close();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void close(Connection conn) {
+        try {
+            if (conn != null) {
+                conn.close();
             }
         } catch (SQLException e) {
             e.printStackTrace();

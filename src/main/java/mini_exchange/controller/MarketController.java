@@ -8,6 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -30,8 +31,18 @@ public class MarketController {
     }
 
     @GetMapping("/stocks/{stockCode}")
-    public String stockMonitor(@PathVariable("stockCode") String stockCode, Model model) {
-        MarketSnapshot snapshot = marketService.getMarketSnapshot(stockCode, 15);
+    public String stockMonitor(@PathVariable("stockCode") String stockCode, HttpSession session, Model model,
+                               RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("loginUser") == null) {
+            return "redirect:/login";
+        }
+        MarketSnapshot snapshot;
+        try {
+            snapshot = marketService.getMarketSnapshot(stockCode, 15);
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/stocks";
+        }
         List<Order.Book> orderBook = snapshot.getOrderBook();
 
         int maxBookQty = orderBook.stream()
