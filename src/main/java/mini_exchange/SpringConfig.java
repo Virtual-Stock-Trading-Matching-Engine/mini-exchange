@@ -3,6 +3,7 @@ package mini_exchange;
 import jakarta.persistence.EntityManager;
 import mini_exchange.repository.*;
 import mini_exchange.service.MarketService;
+import mini_exchange.service.OrderService;
 import mini_exchange.service.SurveillanceService;
 import mini_exchange.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,7 +48,12 @@ public class SpringConfig {
 
     @Bean
     public JdbcOrderRepository orderRepository() {
-        return new JdbcOrderRepository(dataSource);
+        return new JdbcOrderRepository();
+    }
+
+    @Bean
+    public OrderService orderService() {
+        return new OrderService(dataSource, orderRepository());
     }
 
     @Bean
