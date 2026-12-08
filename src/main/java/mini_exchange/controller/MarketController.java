@@ -36,13 +36,32 @@ public class MarketController {
         if (session.getAttribute("loginUser") == null) {
             return "redirect:/login";
         }
-        MarketSnapshot snapshot;
         try {
-            snapshot = marketService.getMarketSnapshot(stockCode, 15);
+            addSnapshot(stockCode, model);
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
             return "redirect:/stocks";
         }
+        return "stocks/monitor";
+    }
+
+    @GetMapping("/stocks/{stockCode}/live")
+    public String stockMonitorLive(@PathVariable("stockCode") String stockCode, HttpSession session, Model model,
+                                   RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("loginUser") == null) {
+            return "redirect:/login";
+        }
+        try {
+            addSnapshot(stockCode, model);
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/stocks";
+        }
+        return "stocks/monitor :: live";
+    }
+
+    private void addSnapshot(String stockCode, Model model) {
+        MarketSnapshot snapshot = marketService.getMarketSnapshot(stockCode, 15);
         List<Order.Book> orderBook = snapshot.getOrderBook();
 
         int maxBookQty = orderBook.stream()
@@ -55,7 +74,5 @@ public class MarketController {
         model.addAttribute("bidOrders", marketService.getBidOrders(orderBook));
         model.addAttribute("recentTrades", snapshot.getRecentTrades());
         model.addAttribute("maxBookQty", maxBookQty);
-
-        return "stocks/monitor";
     }
 }

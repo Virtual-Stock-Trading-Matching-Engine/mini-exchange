@@ -459,6 +459,110 @@
             color: var(--text-secondary);
         }
 
+        /* 실시간 표시 */
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border: 1px solid var(--line-mid);
+            border-radius: 3px;
+            background-color: var(--bg-surface);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent);
+            animation: live-pulse 1.6s ease-in-out infinite;
+        }
+
+        .live-time {
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .live-indicator.live-off {
+            color: var(--color-warn);
+        }
+
+        .live-indicator.live-off .live-dot {
+            background-color: var(--color-warn);
+            animation: none;
+        }
+
+        @keyframes live-pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(47, 122, 111, 0.45); }
+            50% { opacity: 0.55; box-shadow: 0 0 0 4px rgba(47, 122, 111, 0); }
+        }
+
+        /* 값 변경 효과 */
+        .flash-target {
+            border-radius: 3px;
+        }
+
+        .flash-up { animation: flash-up 0.9s ease-out var(--anim-delay, 0s) both; }
+        .flash-down { animation: flash-down 0.9s ease-out var(--anim-delay, 0s) both; }
+        .flash-change { animation: flash-change 0.9s ease-out var(--anim-delay, 0s) both; }
+
+        @keyframes flash-up {
+            0% { background-color: rgba(214, 0, 0, 0.22); }
+            100% { background-color: transparent; }
+        }
+
+        @keyframes flash-down {
+            0% { background-color: rgba(0, 81, 199, 0.22); }
+            100% { background-color: transparent; }
+        }
+
+        @keyframes flash-change {
+            0% { background-color: rgba(245, 158, 11, 0.32); }
+            100% { background-color: transparent; }
+        }
+
+        .depth-bar-ask,
+        .depth-bar-bid {
+            transition: width 0.35s ease-out;
+        }
+
+        .row-enter .book-center-cell {
+            animation: flash-change 0.9s ease-out var(--anim-delay, 0s) both;
+        }
+
+        .trade-enter-up,
+        .trade-enter-down,
+        .trade-enter-flat {
+            animation: trade-slide 0.45s ease-out var(--anim-delay, 0s) both;
+        }
+
+        .trade-enter-up td { animation: flash-up 1.2s ease-out var(--anim-delay, 0s) both; }
+        .trade-enter-down td { animation: flash-down 1.2s ease-out var(--anim-delay, 0s) both; }
+        .trade-enter-flat td { animation: flash-change 1.2s ease-out var(--anim-delay, 0s) both; }
+
+        @keyframes trade-slide {
+            0% { opacity: 0; transform: translateY(-6px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .live-dot,
+            .flash-up, .flash-down, .flash-change,
+            .row-enter .book-center-cell,
+            .trade-enter-up, .trade-enter-down, .trade-enter-flat,
+            .trade-enter-up td, .trade-enter-down td, .trade-enter-flat td {
+                animation: none;
+            }
+
+            .depth-bar-ask,
+            .depth-bar-bid {
+                transition: none;
+            }
+        }
+
         /* 반응형 */
         @media (max-width: 1060px) {
             .overview-grid,
@@ -469,8 +573,7 @@
 
     </style>
 </head>
-<body th:with="diff=${stock.currentPrice - stock.basePrice},
-               rate=${stock.basePrice != null and stock.basePrice > 0 ? (stock.currentPrice - stock.basePrice) * 100.0 / stock.basePrice : 0.0}">
+<body>
 
 <div class="layout">
     <!-- 왼쪽 사이드바 -->
@@ -482,12 +585,19 @@
         <header class="top-bar">
             <div class="top-bar-spacer"></div>
             <div class="top-actions">
+                <span class="live-indicator" id="liveIndicator">
+                    <span class="live-dot"></span>
+                    <span id="liveLabel">실시간</span>
+                    <span class="live-time" id="liveTime"></span>
+                </span>
                 <a href="/stocks" class="btn-action">← 전체 종목</a>
                 <div th:replace="~{fragments/layout :: userArea}"></div>
             </div>
         </header>
 
-        <main class="content">
+        <main class="content" id="live" th:fragment="live"
+              th:with="diff=${stock.currentPrice - stock.basePrice},
+                       rate=${stock.basePrice != null and stock.basePrice > 0 ? (stock.currentPrice - stock.basePrice) * 100.0 / stock.basePrice : 0.0}">
             <!-- 상단 2분할 컨테이너 -->
             <section class="overview-grid">
                 <!-- 왼쪽 컨테이너 종목명 상태 배지 현재가 -->
@@ -511,7 +621,8 @@
 
                     <div class="price-display-row">
                         <div class="quote-price" th:classappend="${diff > 0 ? 'up' : (diff < 0 ? 'down' : 'flat')}">
-                            <span th:text="${#numbers.formatInteger(stock.currentPrice, 1, 'COMMA')}">70,000</span><span class="quote-currency">원</span>
+                            <span class="flash-target" data-key="price" data-kind="price" th:data-val="${stock.currentPrice}"
+                                  th:text="${#numbers.formatInteger(stock.currentPrice, 1, 'COMMA')}">70,000</span><span class="quote-currency">원</span>
                         </div>
                         <div>
                             <span th:if="${diff > 0}" class="rate-badge rate-up"
@@ -540,24 +651,28 @@
                         </div>
                         <div class="metric-box">
                             <span class="metric-label">시가</span>
-                            <span class="metric-value" th:classappend="${stock.openPrice == null ? 'muted-dash' : ''}"
+                            <span class="metric-value flash-target" data-key="open" data-kind="price" th:data-val="${stock.openPrice}"
+                                  th:classappend="${stock.openPrice == null ? 'muted-dash' : ''}"
                                   th:text="${stock.openPrice != null ? #numbers.formatInteger(stock.openPrice, 1, 'COMMA') : '-'}">-</span>
                         </div>
                         <div class="metric-box">
                             <span class="metric-label">고가</span>
-                            <span class="metric-value up" th:classappend="${stock.highPrice == null ? 'muted-dash' : ''}"
+                            <span class="metric-value up flash-target" data-key="high" data-kind="price" th:data-val="${stock.highPrice}"
+                                  th:classappend="${stock.highPrice == null ? 'muted-dash' : ''}"
                                   th:text="${stock.highPrice != null ? #numbers.formatInteger(stock.highPrice, 1, 'COMMA') : '-'}">-</span>
                         </div>
                         <div class="metric-box">
                             <span class="metric-label">저가</span>
-                            <span class="metric-value down" th:classappend="${stock.lowPrice == null ? 'muted-dash' : ''}"
+                            <span class="metric-value down flash-target" data-key="low" data-kind="price" th:data-val="${stock.lowPrice}"
+                                  th:classappend="${stock.lowPrice == null ? 'muted-dash' : ''}"
                                   th:text="${stock.lowPrice != null ? #numbers.formatInteger(stock.lowPrice, 1, 'COMMA') : '-'}">-</span>
                         </div>
                     </div>
 
                     <div class="metrics-bottom-row">
                         <span class="metric-label">누적거래량</span>
-                        <span class="metric-value" th:text="|${#numbers.formatInteger(stock.accVolume, 1, 'COMMA')} 주|">0 주</span>
+                        <span class="metric-value flash-target" data-key="volume" th:data-val="${stock.accVolume}"
+                              th:text="|${#numbers.formatInteger(stock.accVolume, 1, 'COMMA')} 주|">0 주</span>
                     </div>
                 </div>
             </section>
@@ -585,14 +700,16 @@
                             <td colspan="3">대기 중인 매도 호가가 없습니다.</td>
                         </tr>
                         <tr th:each="book : ${askOrders}"
+                            th:data-row="|ask-${book.price}|"
                             th:with="bDiff=${book.price - stock.basePrice},
                                      bRate=${stock.basePrice != null and stock.basePrice > 0 ? (book.price - stock.basePrice) * 100.0 / stock.basePrice : 0.0},
                                      barPct=${maxBookQty > 0 ? (book.qty * 100.0 / maxBookQty) : 0}">
                             <td class="book-side-cell ask-bg">
-                                <div class="depth-bar-ask" th:style="|width: ${barPct}%;|"></div>
+                                <div class="depth-bar-ask" th:data-bar="|ask-${book.price}|" th:style="|width: ${barPct}%;|"></div>
                                 <div class="book-qty-wrap ask-align">
                                     <span class="order-cnt-tag" th:text="|${book.orderCnt}건|">1건</span>
-                                    <span class="book-qty-num down" th:text="${#numbers.formatInteger(book.qty, 1, 'COMMA')}">300</span>
+                                    <span class="book-qty-num down flash-target" th:data-key="|ask-${book.price}|" th:data-val="${book.qty}"
+                                          th:text="${#numbers.formatInteger(book.qty, 1, 'COMMA')}">300</span>
                                 </div>
                             </td>
                             <td class="book-center-cell"
@@ -630,6 +747,7 @@
                             <td colspan="3">대기 중인 매수 호가가 없습니다.</td>
                         </tr>
                         <tr th:each="book : ${bidOrders}"
+                            th:data-row="|bid-${book.price}|"
                             th:with="bDiff=${book.price - stock.basePrice},
                                      bRate=${stock.basePrice != null and stock.basePrice > 0 ? (book.price - stock.basePrice) * 100.0 / stock.basePrice : 0.0},
                                      barPct=${maxBookQty > 0 ? (book.qty * 100.0 / maxBookQty) : 0}">
@@ -646,9 +764,10 @@
                                 </div>
                             </td>
                             <td class="book-side-cell bid-bg">
-                                <div class="depth-bar-bid" th:style="|width: ${barPct}%;|"></div>
+                                <div class="depth-bar-bid" th:data-bar="|bid-${book.price}|" th:style="|width: ${barPct}%;|"></div>
                                 <div class="book-qty-wrap bid-align">
-                                    <span class="book-qty-num up" th:text="${#numbers.formatInteger(book.qty, 1, 'COMMA')}">400</span>
+                                    <span class="book-qty-num up flash-target" th:data-key="|bid-${book.price}|" th:data-val="${book.qty}"
+                                          th:text="${#numbers.formatInteger(book.qty, 1, 'COMMA')}">400</span>
                                     <span class="order-cnt-tag" th:text="|${book.orderCnt}건|">1건</span>
                                 </div>
                             </td>
@@ -657,9 +776,11 @@
                     </table>
 
                     <div class="book-footer">
-                        <div>총매도잔량 <span class="down" style="margin-left: 6px; font-weight: 800;"
+                        <div>총매도잔량 <span class="down flash-target" style="margin-left: 6px; font-weight: 800;"
+                                         data-key="totalAsk" th:data-val="${stock.totalAskQty}"
                                          th:text="${#numbers.formatInteger(stock.totalAskQty, 1, 'COMMA')}">2,000</span></div>
-                        <div>총매수잔량 <span class="up" style="margin-left: 6px; font-weight: 800;"
+                        <div>총매수잔량 <span class="up flash-target" style="margin-left: 6px; font-weight: 800;"
+                                         data-key="totalBid" th:data-val="${stock.totalBidQty}"
                                          th:text="${#numbers.formatInteger(stock.totalBidQty, 1, 'COMMA')}">2,300</span></div>
                     </div>
                 </section>
@@ -685,6 +806,8 @@
                             <td colspan="4">아직 체결된 내역이 없습니다.</td>
                         </tr>
                         <tr th:each="trade : ${recentTrades}"
+                            th:data-trade="${trade.tradeId}"
+                            th:data-dir="${trade.price > stock.basePrice ? 'up' : (trade.price < stock.basePrice ? 'down' : 'flat')}"
                             th:with="tDiff=${trade.price - stock.basePrice}">
                             <td class="center" style="color: var(--text-secondary);"
                                 th:text="${trade.tradedAt != null ? #dates.format(trade.tradedAt, 'HH:mm:ss') : '-'}">14:20:05</td>
@@ -708,7 +831,148 @@
 </div>
 
 <script>
-    setTimeout(() => location.reload(), 1000);
+    const LIVE_URL = location.pathname.replace(/\/$/, '') + '/live';
+    const REFRESH_MS = 500;
+    let loading = false;
+    let lastHtml = null;
+
+    // 진행 중인 강조 효과: 영역을 바꿔 끼워도 남은 시간만큼 이어서 보여 준다
+    const effects = new Map();
+
+    function startEffect(id, cls, ms) {
+        effects.set(id, { cls: cls, start: performance.now(), ms: ms });
+    }
+
+    function findTarget(live, id) {
+        const [type, key] = [id.charAt(0), id.slice(2)];
+        const attr = type === 'k' ? 'data-key' : (type === 'r' ? 'data-row' : 'data-trade');
+        return live.querySelector('[' + attr + '="' + CSS.escape(key) + '"]');
+    }
+
+    function replayEffects(live) {
+        const now = performance.now();
+        effects.forEach((effect, id) => {
+            const elapsed = now - effect.start;
+            if (elapsed >= effect.ms) {
+                effects.delete(id);
+                return;
+            }
+            const el = findTarget(live, id);
+            if (!el) return;
+            el.style.setProperty('--anim-delay', (-elapsed) + 'ms');
+            el.classList.add(effect.cls);
+        });
+    }
+
+    function detectChanges(live, oldVals, oldRows, oldTrades) {
+        live.querySelectorAll('[data-key]').forEach(el => {
+            const key = el.dataset.key;
+            if (!oldVals.has(key)) return;
+            const before = oldVals.get(key);
+            const after = el.dataset.val;
+            if (before === after) return;
+            const a = Number(before);
+            const b = Number(after);
+            let cls = 'flash-change';
+            if (el.dataset.kind === 'price' && before && after && !isNaN(a) && !isNaN(b)) {
+                cls = b > a ? 'flash-up' : 'flash-down';
+            }
+            startEffect('k:' + key, cls, 900);
+        });
+
+        live.querySelectorAll('[data-row]').forEach(row => {
+            if (!oldRows.has(row.dataset.row)) startEffect('r:' + row.dataset.row, 'row-enter', 900);
+        });
+
+        if (oldTrades.size > 0) {
+            live.querySelectorAll('[data-trade]').forEach(row => {
+                if (!oldTrades.has(row.dataset.trade)) {
+                    startEffect('t:' + row.dataset.trade, 'trade-enter-' + (row.dataset.dir || 'flat'), 1200);
+                }
+            });
+        }
+    }
+
+    function animateBars(live, oldBars) {
+        live.querySelectorAll('[data-bar]').forEach(bar => {
+            const target = bar.style.width;
+            const from = oldBars.has(bar.dataset.bar) ? oldBars.get(bar.dataset.bar) : '0%';
+            if (from === target) return;
+            bar.style.transition = 'none';
+            bar.style.width = from;
+            void bar.offsetWidth;
+            bar.style.transition = '';
+            bar.style.width = target;
+        });
+    }
+
+    function readState(live) {
+        const vals = new Map();
+        live.querySelectorAll('[data-key]').forEach(el => vals.set(el.dataset.key, el.dataset.val));
+        const bars = new Map();
+        live.querySelectorAll('[data-bar]').forEach(el => {
+            const parentWidth = el.parentElement.clientWidth;
+            bars.set(el.dataset.bar, parentWidth > 0 ? (el.offsetWidth * 100 / parentWidth) + '%' : el.style.width);
+        });
+        const rows = new Set();
+        live.querySelectorAll('[data-row]').forEach(el => rows.add(el.dataset.row));
+        const trades = new Set();
+        live.querySelectorAll('[data-trade]').forEach(el => trades.add(el.dataset.trade));
+        return { vals: vals, bars: bars, rows: rows, trades: trades };
+    }
+
+    function pad(n) {
+        return String(n).padStart(2, '0');
+    }
+
+    function setLiveState(ok) {
+        const indicator = document.getElementById('liveIndicator');
+        indicator.classList.toggle('live-off', !ok);
+        document.getElementById('liveLabel').textContent = ok ? '실시간' : '연결 끊김';
+        if (ok) {
+            const d = new Date();
+            document.getElementById('liveTime').textContent =
+                pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        }
+    }
+
+    async function refreshLive() {
+        if (loading || document.hidden) return;
+        loading = true;
+        try {
+            const res = await fetch(LIVE_URL, { cache: 'no-store', redirect: 'manual' });
+            if (res.type === 'opaqueredirect') {
+                location.reload();
+                return;
+            }
+            if (!res.ok) throw new Error(res.status);
+
+            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            const next = doc.getElementById('live');
+            if (!next) throw new Error('fragment');
+
+            setLiveState(true);
+            if (next.innerHTML === lastHtml) return;
+            lastHtml = next.innerHTML;
+
+            const live = document.getElementById('live');
+            const old = readState(live);
+            live.innerHTML = next.innerHTML;
+            detectChanges(live, old.vals, old.rows, old.trades);
+            replayEffects(live);
+            animateBars(live, old.bars);
+        } catch (e) {
+            setLiveState(false);
+        } finally {
+            loading = false;
+        }
+    }
+
+    setLiveState(true);
+    setInterval(refreshLive, REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshLive();
+    });
 </script>
 </body>
 </html>
