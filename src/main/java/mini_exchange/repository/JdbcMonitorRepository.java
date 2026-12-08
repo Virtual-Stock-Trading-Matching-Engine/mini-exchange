@@ -25,7 +25,6 @@ public class JdbcMonitorRepository {
         try {
             conn = dataSource.getConnection();
             conn.setAutoCommit(false);
-            conn.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
 
             MarketSnapshot snapshot = new MarketSnapshot();
             snapshot.setStock(findStock(conn, stockCode));
