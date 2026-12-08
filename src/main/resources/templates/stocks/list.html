@@ -444,8 +444,11 @@
     </div>
 </div>
 
+<script th:inline="javascript">
+    const LOGIN_USER_ID = /*[[${session.loginUser.userId}]]*/ 0;
+</script>
 <script>
-    const FAV_STORAGE_KEY = 'mini_exchange_favorites';
+    const FAV_STORAGE_KEY = 'mini_exchange_favorites_' + LOGIN_USER_ID;
     let currentSidebarMode = 'ALL'; // 'ALL' | 'FAV'
     let currentSortMode = 'DEFAULT'; // 'DEFAULT' | 'ABOVE_AVG' | 'POPULAR' | 'VALUE' | 'VOLUME' | 'UP' | 'DOWN'
 
