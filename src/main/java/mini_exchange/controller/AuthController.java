@@ -37,10 +37,6 @@ public class AuthController {
             User loginUser = userService.login(loginId, password);
             request.changeSessionId();
             session.setAttribute("loginUser", loginUser);
-
-            if ("ADMIN".equals(loginUser.getRole())) {
-                return "redirect:/admin/users";
-            }
             return "redirect:/stocks";
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
