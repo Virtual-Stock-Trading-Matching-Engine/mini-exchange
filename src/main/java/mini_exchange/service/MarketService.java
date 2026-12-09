@@ -31,15 +31,17 @@ public class MarketService {
         return snapshot;
     }
 
-    public List<Order.Book> getAskOrders(List<Order.Book> orderBook) {
-        return orderBook.stream()
+    public List<Order.Book> getAskOrders(List<Order.Book> orderBook, int levels) {
+        List<Order.Book> asks = orderBook.stream()
                 .filter(book -> "SELL".equals(book.getSide()))
                 .toList();
+        return asks.subList(Math.max(0, asks.size() - levels), asks.size());
     }
 
-    public List<Order.Book> getBidOrders(List<Order.Book> orderBook) {
+    public List<Order.Book> getBidOrders(List<Order.Book> orderBook, int levels) {
         return orderBook.stream()
                 .filter(book -> "BUY".equals(book.getSide()))
+                .limit(levels)
                 .toList();
     }
 }

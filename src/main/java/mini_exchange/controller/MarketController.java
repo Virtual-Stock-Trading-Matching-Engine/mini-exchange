@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 @Controller
 public class MarketController {
@@ -63,15 +64,17 @@ public class MarketController {
     private void addSnapshot(String stockCode, Model model) {
         MarketSnapshot snapshot = marketService.getMarketSnapshot(stockCode, 15);
         List<Order.Book> orderBook = snapshot.getOrderBook();
+        List<Order.Book> askOrders = marketService.getAskOrders(orderBook, 10);
+        List<Order.Book> bidOrders = marketService.getBidOrders(orderBook, 10);
 
-        int maxBookQty = orderBook.stream()
+        int maxBookQty = Stream.concat(askOrders.stream(), bidOrders.stream())
                 .mapToInt(Order.Book::getQty)
                 .max()
                 .orElse(1);
 
         model.addAttribute("stock", snapshot.getStock());
-        model.addAttribute("askOrders", marketService.getAskOrders(orderBook));
-        model.addAttribute("bidOrders", marketService.getBidOrders(orderBook));
+        model.addAttribute("askOrders", askOrders);
+        model.addAttribute("bidOrders", bidOrders);
         model.addAttribute("recentTrades", snapshot.getRecentTrades());
         model.addAttribute("maxBookQty", maxBookQty);
     }
