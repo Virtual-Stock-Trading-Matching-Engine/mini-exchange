@@ -563,11 +563,319 @@
             }
         }
 
+        /* 관리자 주문 처리 */
+        .order-console {
+            margin-top: 24px;
+            background-color: var(--bg-table);
+            border-top: 2px solid var(--line-strong);
+            border-bottom: 1px solid var(--line-mid);
+        }
+
+        .console-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 13px 16px;
+            background-color: var(--bg-header);
+            border-bottom: 1px solid var(--line-mid);
+        }
+
+        .console-badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent);
+            background-color: var(--accent-soft);
+            vertical-align: 1px;
+        }
+
+        .console-path {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .console-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr 1.1fr;
+        }
+
+        .console-card {
+            padding: 16px 18px 18px;
+            border-right: 1px solid var(--line-light);
+        }
+
+        .console-card:last-child {
+            border-right: none;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .card-title-gap {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px dashed var(--line-mid);
+        }
+
+        .card-sub {
+            margin-left: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        }
+
+        .card-note {
+            margin: -4px 0 12px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        .side-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            margin-bottom: 12px;
+            border: 1px solid var(--line-mid);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .side-btn {
+            font-family: inherit;
+            padding: 8px 0;
+            border: none;
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .side-btn + .side-btn {
+            border-left: 1px solid var(--line-mid);
+        }
+
+        .side-buy.active {
+            background-color: var(--color-up);
+            color: #ffffff;
+        }
+
+        .side-sell.active {
+            background-color: var(--color-down);
+            color: #ffffff;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 12px;
+        }
+
+        .form-grid.one-col {
+            grid-template-columns: 1fr;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .field > span:first-child {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .field input,
+        .field select {
+            font-family: inherit;
+            font-size: 13px;
+            padding: 7px 9px;
+            border: 1px solid var(--line-mid);
+            border-radius: 3px;
+            background-color: #ffffff;
+            color: var(--text-primary);
+            width: 100%;
+            min-width: 0;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-soft);
+        }
+
+        .field input:disabled {
+            background-color: var(--bg-hover);
+            color: var(--text-muted);
+        }
+
+        .input-with-btn {
+            display: flex;
+            gap: 6px;
+        }
+
+        .mini-btn {
+            font-family: inherit;
+            flex-shrink: 0;
+            padding: 0 9px;
+            border: 1px solid var(--line-mid);
+            border-radius: 3px;
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .mini-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .field-submit {
+            justify-content: flex-end;
+        }
+
+        .submit-btn {
+            font-family: inherit;
+            width: 100%;
+            padding: 9px 0;
+            border: 1px solid transparent;
+            border-radius: 3px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.55;
+            cursor: wait;
+        }
+
+        .submit-buy { background-color: var(--color-up); color: #ffffff; }
+        .submit-sell { background-color: var(--color-down); color: #ffffff; }
+        .submit-plain { background-color: var(--bg-surface); border-color: var(--line-mid); color: var(--text-primary); }
+        .submit-plain:hover { border-color: var(--accent); color: var(--accent); }
+        .submit-warn { background-color: var(--color-warn-soft); border-color: #f2d39b; color: var(--color-warn); }
+
+        .result-status {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 9px 11px;
+            margin-bottom: 10px;
+            border: 1px solid var(--line-light);
+            border-radius: 3px;
+            background-color: var(--bg-surface);
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        .status-dot {
+            flex-shrink: 0;
+            width: 8px;
+            height: 8px;
+            margin-top: 5px;
+            border-radius: 50%;
+            background-color: var(--line-mid);
+        }
+
+        .result-status.ok { border-color: rgba(47, 122, 111, 0.35); background-color: var(--accent-soft); color: var(--accent); }
+        .result-status.ok .status-dot { background-color: var(--accent); }
+        .result-status.fail { border-color: #fecaca; background-color: var(--color-up-soft); color: var(--color-up); }
+        .result-status.fail .status-dot { background-color: var(--color-up); }
+
+        .result-table th,
+        .result-table td {
+            padding: 6px 4px;
+            font-size: 12.5px;
+            border-bottom: 1px solid var(--line-light);
+        }
+
+        .result-table tr:hover { background-color: transparent; }
+
+        .result-table th {
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: none;
+        }
+
+        .result-table td.param {
+            text-align: left;
+            color: var(--text-muted);
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 11.5px;
+        }
+
+        .result-table td:last-child {
+            text-align: right;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .result-table td.changed {
+            animation: flash-change 0.9s ease-out both;
+        }
+
+        .history-title {
+            margin: 14px 0 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .history {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            font-size: 12px;
+        }
+
+        .history li {
+            display: flex;
+            gap: 8px;
+            padding: 4px 0;
+            border-bottom: 1px dotted var(--line-light);
+            color: var(--text-secondary);
+        }
+
+        .history li:last-child { border-bottom: none; }
+        .history .h-time { color: var(--text-muted); flex-shrink: 0; }
+        .history .h-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .history .h-ok { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+        .history .h-fail { color: var(--color-up); font-weight: 700; flex-shrink: 0; }
+        .history-empty { color: var(--text-muted); }
+
         /* 반응형 */
         @media (max-width: 1060px) {
             .overview-grid,
-            .monitor-grid {
+            .monitor-grid,
+            .console-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .console-card {
+                border-right: none;
+                border-bottom: 1px solid var(--line-light);
             }
         }
 
@@ -595,7 +903,8 @@
             </div>
         </header>
 
-        <main class="content" id="live" th:fragment="live"
+        <div class="content">
+        <main id="live" th:fragment="live"
               th:with="diff=${stock.currentPrice - stock.basePrice},
                        rate=${stock.basePrice != null and stock.basePrice > 0 ? (stock.currentPrice - stock.basePrice) * 100.0 / stock.basePrice : 0.0}">
             <!-- 상단 2분할 컨테이너 -->
@@ -827,6 +1136,113 @@
                 </section>
             </div>
         </main>
+
+        <!-- 관리자 주문 처리 (실시간 갱신 영역 밖이라 입력 중에도 지워지지 않음) -->
+        <section class="order-console" th:if="${session.loginUser != null and session.loginUser.role == 'ADMIN'}">
+            <div class="console-head">
+                <h3 class="panel-title">주문 처리 <span class="console-badge">관리자</span></h3>
+                <span class="console-path">POST /orders · /orders/cancel · /market/open → OrderService (트랜잭션) → PKG_EXCHANGE</span>
+            </div>
+
+            <div class="console-grid">
+                <!-- 신규 주문 -->
+                <div class="console-card">
+                    <div class="card-title">신규 주문 <span class="card-sub">SP_PROCESS_ORDER('NEW')</span></div>
+                    <div class="side-toggle" role="radiogroup" aria-label="매매 구분">
+                        <button type="button" class="side-btn side-buy active" data-side="BUY">매수</button>
+                        <button type="button" class="side-btn side-sell" data-side="SELL">매도</button>
+                    </div>
+                    <div class="form-grid">
+                        <label class="field">
+                            <span>회원사</span>
+                            <select id="ocBroker">
+                                <option value="B01">B01 한빛증권</option>
+                                <option value="B02">B02 누리증권</option>
+                                <option value="B03">B03 동백증권</option>
+                                <option value="B04">B04 새솔증권</option>
+                                <option value="B05">B05 가람증권</option>
+                                <option value="B06">B06 라온증권</option>
+                                <option value="B07">B07 바름증권</option>
+                                <option value="B08">B08 솔빛증권</option>
+                                <option value="B09">B09 미르증권</option>
+                                <option value="B10">B10 해솔증권</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>계좌번호</span>
+                            <input id="ocAccount" type="text" value="1001-0001" maxlength="20">
+                        </label>
+                        <label class="field">
+                            <span>주문 유형</span>
+                            <select id="ocType">
+                                <option value="LIMIT">지정가</option>
+                                <option value="MARKET">시장가</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>가격 (원)</span>
+                            <span class="input-with-btn">
+                                <input id="ocPrice" type="number" min="1" step="1">
+                                <button type="button" class="mini-btn" id="ocUsePrice" title="지금 현재가로 채우기">현재가</button>
+                            </span>
+                        </label>
+                        <label class="field">
+                            <span>수량 (주)</span>
+                            <input id="ocQty" type="number" min="1" step="1" value="100">
+                        </label>
+                        <div class="field field-submit">
+                            <button type="button" class="submit-btn submit-buy" id="ocSubmit">매수 주문</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 취소 · 장 시작 -->
+                <div class="console-card">
+                    <div class="card-title">주문 취소 <span class="card-sub">SP_PROCESS_ORDER('CANCEL')</span></div>
+                    <div class="form-grid one-col">
+                        <label class="field">
+                            <span>주문 순번 (회원사는 왼쪽에서 선택한 회원사)</span>
+                            <input id="ocCancelSeq" type="number" min="1" step="1" placeholder="예: 25">
+                        </label>
+                        <div class="field field-submit">
+                            <button type="button" class="submit-btn submit-plain" id="ocCancel">취소 요청</button>
+                        </div>
+                    </div>
+
+                    <div class="card-title card-title-gap">장 시작 <span class="card-sub">SP_OPEN_MARKET</span></div>
+                    <p class="card-note">전날 미체결 주문을 모두 취소하고, 전 종목의 기준가·가격제한폭·경보 단계를 초기화합니다.</p>
+                    <button type="button" class="submit-btn submit-warn" id="ocOpen">장 시작</button>
+                </div>
+
+                <!-- 처리 결과 -->
+                <div class="console-card result-card">
+                    <div class="card-title">처리 결과 <span class="card-sub">프로시저 OUT 값</span></div>
+                    <div class="result-status" id="ocStatus">
+                        <span class="status-dot"></span>
+                        <span id="ocStatusText">아직 보낸 요청이 없습니다.</span>
+                    </div>
+                    <table class="result-table">
+                        <tbody>
+                        <tr><th>주문 순번</th><td class="param">p_order_seq</td><td id="ocOutSeq">-</td></tr>
+                        <tr><th>체결 건수</th><td class="param">p_trade_cnt</td><td id="ocOutTrades">-</td></tr>
+                        <tr><th>체결 수량</th><td class="param">p_filled_qty</td><td id="ocOutFilled">-</td></tr>
+                        <tr><th>평균 체결가</th><td class="param">p_avg_price</td><td id="ocOutAvg">-</td></tr>
+                        <tr><th>경보 건수</th><td class="param">p_alert_cnt</td><td id="ocOutAlerts">-</td></tr>
+                        <tr><th>시장경보 단계</th><td class="param">p_warning_level</td><td id="ocOutLevel">-</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="history-title">최근 요청</div>
+                    <ul class="history" id="ocHistory">
+                        <li class="history-empty">없음</li>
+                    </ul>
+                </div>
+            </div>
+
+            <script th:inline="javascript">
+                const OC_STOCK_CODE = /*[[${stock.stockCode}]]*/ '100010';
+            </script>
+        </section>
+        </div>
     </div>
 </div>
 
@@ -973,6 +1389,184 @@
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refreshLive();
     });
+
+    // ---- 관리자 주문 처리 ----
+    (function () {
+        const consoleEl = document.querySelector('.order-console');
+        if (!consoleEl) return;
+
+        const $ = id => document.getElementById(id);
+        const LEVEL_NAMES = { NONE: '정상', CAUTION: '투자주의', WARNING: '투자경고', DANGER: '투자위험' };
+        let side = 'BUY';
+
+        function currentPrice() {
+            const el = document.querySelector('#live [data-key="price"]');
+            return el ? el.dataset.val : '';
+        }
+
+        function setSide(next) {
+            side = next;
+            consoleEl.querySelectorAll('.side-btn').forEach(b => b.classList.toggle('active', b.dataset.side === side));
+            const submit = $('ocSubmit');
+            submit.textContent = side === 'BUY' ? '매수 주문' : '매도 주문';
+            submit.classList.toggle('submit-buy', side === 'BUY');
+            submit.classList.toggle('submit-sell', side === 'SELL');
+        }
+
+        function syncType() {
+            const market = $('ocType').value === 'MARKET';
+            $('ocPrice').disabled = market;
+            $('ocUsePrice').disabled = market;
+            if (market) $('ocPrice').value = '';
+            else if (!$('ocPrice').value) $('ocPrice').value = currentPrice();
+        }
+
+        function fmt(n) {
+            return n === null || n === undefined ? '-' : Number(n).toLocaleString('ko-KR');
+        }
+
+        function timeNow() {
+            const d = new Date();
+            return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        }
+
+        function setOut(id, text) {
+            const cell = $(id);
+            cell.textContent = text;
+            cell.classList.remove('changed');
+            void cell.offsetWidth;
+            cell.classList.add('changed');
+        }
+
+        function showOut(r) {
+            setOut('ocOutSeq', r ? '#' + r.orderSeq : '-');
+            setOut('ocOutTrades', r ? fmt(r.tradeCnt) + '건' : '-');
+            setOut('ocOutFilled', r ? fmt(r.filledQty) + '주' : '-');
+            setOut('ocOutAvg', r && r.avgPrice !== null ? fmt(Math.round(r.avgPrice * 100) / 100) + '원' : '-');
+            setOut('ocOutAlerts', r ? fmt(r.alertCnt) + '건' : '-');
+            setOut('ocOutLevel', r ? r.warningLevel + ' (' + (LEVEL_NAMES[r.warningLevel] || r.warningLevel) + ')' : '-');
+        }
+
+        function setStatus(ok, text) {
+            const box = $('ocStatus');
+            box.classList.toggle('ok', ok);
+            box.classList.toggle('fail', !ok);
+            $('ocStatusText').textContent = text;
+        }
+
+        function addHistory(ok, text) {
+            const list = $('ocHistory');
+            const empty = list.querySelector('.history-empty');
+            if (empty) empty.remove();
+            const li = document.createElement('li');
+            const t = document.createElement('span');
+            t.className = 'h-time';
+            t.textContent = timeNow();
+            const body = document.createElement('span');
+            body.className = 'h-text';
+            body.textContent = text;
+            body.title = text;
+            const mark = document.createElement('span');
+            mark.className = ok ? 'h-ok' : 'h-fail';
+            mark.textContent = ok ? '성공' : '거부';
+            li.append(t, body, mark);
+            list.prepend(li);
+            while (list.children.length > 6) list.lastElementChild.remove();
+        }
+
+        async function post(url, params, button) {
+            button.disabled = true;
+            const started = performance.now();
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams(params),
+                    redirect: 'manual'
+                });
+                let data = null;
+                try { data = await res.json(); } catch (e) { data = null; }
+                return { status: res.status, ok: res.ok, data: data, ms: Math.round(performance.now() - started) };
+            } catch (e) {
+                return { status: 0, ok: false, data: { message: '서버에 연결할 수 없습니다.' }, ms: 0 };
+            } finally {
+                button.disabled = false;
+                refreshLive();
+            }
+        }
+
+        function failText(r) {
+            const msg = r.data && r.data.message ? r.data.message : '알 수 없는 오류';
+            const rolledBack = r.status === 400 && /ORA-20\d{3}/.test(msg) ? ' → 프로시저 오류로 트랜잭션 롤백' : '';
+            return 'HTTP ' + r.status + ' · ' + msg + rolledBack;
+        }
+
+        $('ocSubmit').addEventListener('click', async () => {
+            const type = $('ocType').value;
+            const params = {
+                stockCode: OC_STOCK_CODE,
+                brokerCode: $('ocBroker').value,
+                accountNo: $('ocAccount').value.trim(),
+                side: side,
+                orderType: type,
+                qty: $('ocQty').value
+            };
+            if (type === 'LIMIT') params.price = $('ocPrice').value;
+            const label = (side === 'BUY' ? '매수 ' : '매도 ') + (type === 'LIMIT' ? fmt(params.price) + '원 ' : '시장가 ')
+                + fmt(params.qty) + '주 (' + params.brokerCode + ')';
+
+            const r = await post('/orders', params, $('ocSubmit'));
+            if (r.ok && r.data) {
+                showOut(r.data);
+                setStatus(true, 'HTTP 200 · 접수 완료, 커밋됨 (' + r.ms + 'ms)');
+                addHistory(true, label + ' → #' + r.data.orderSeq + ', 체결 ' + r.data.filledQty + '주');
+                $('ocCancelSeq').value = r.data.orderSeq;
+            } else {
+                showOut(null);
+                setStatus(false, failText(r));
+                addHistory(false, label);
+            }
+        });
+
+        $('ocCancel').addEventListener('click', async () => {
+            const seq = $('ocCancelSeq').value;
+            const params = { stockCode: OC_STOCK_CODE, brokerCode: $('ocBroker').value, orderSeq: seq };
+            const label = '취소 #' + seq + ' (' + params.brokerCode + ')';
+            const r = await post('/orders/cancel', params, $('ocCancel'));
+            if (r.ok && r.data) {
+                showOut(r.data);
+                setStatus(true, 'HTTP 200 · 취소 완료, 커밋됨 (' + r.ms + 'ms)');
+                addHistory(true, label);
+            } else {
+                showOut(null);
+                setStatus(false, failText(r));
+                addHistory(false, label);
+            }
+        });
+
+        $('ocOpen').addEventListener('click', async () => {
+            if (!confirm('장 시작을 실행할까요?\n모든 미체결 주문이 취소되고 전 종목의 기준가·경보 단계가 초기화됩니다.')) return;
+            const r = await post('/market/open', {}, $('ocOpen'));
+            showOut(null);
+            if (r.ok) {
+                setStatus(true, 'HTTP 200 · ' + (r.data && r.data.message ? r.data.message : '장 시작 완료') + ' (' + r.ms + 'ms)');
+                addHistory(true, '장 시작');
+            } else {
+                setStatus(false, failText(r));
+                addHistory(false, '장 시작');
+            }
+        });
+
+        consoleEl.querySelectorAll('.side-btn').forEach(b => b.addEventListener('click', () => setSide(b.dataset.side)));
+        $('ocType').addEventListener('change', syncType);
+        $('ocUsePrice').addEventListener('click', () => { $('ocPrice').value = currentPrice(); });
+        $('ocBroker').addEventListener('change', () => {
+            $('ocAccount').value = Number($('ocBroker').value.slice(1)) + '001-0001';
+        });
+
+        $('ocPrice').value = currentPrice();
+        setSide('BUY');
+    })();
 </script>
 </body>
 </html>
